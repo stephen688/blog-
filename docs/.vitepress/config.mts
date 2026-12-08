@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, createContentLoader } from 'vitepress'
 
-const SITE_URL = 'https://stephen688.github.io/blog-pages'
+const SITE_URL = 'https://stephen688.github.io/blog-'
 
 function getDraftPostExcludes(): string[] {
   const postsDir = fileURLToPath(new URL('../posts', import.meta.url))
@@ -34,7 +34,7 @@ export default defineConfig({
   lang: 'zh-CN',
   title: 'steve0v0',
   description: '全栈开发 · AI Agent 探索者，记录工程实践与生活思考。',
-  base: '/blog-pages/',
+  base: '/blog-/',
   srcExclude: ['plans/**', ...getDraftPostExcludes()],
   cleanUrls: true,
   appearance: false,
@@ -43,7 +43,7 @@ export default defineConfig({
     hostname: SITE_URL + '/'
   },
   head: [
-    ['link', { rel: 'icon', type: 'image/webp', href: '/blog-pages/avatar.webp' }],
+    ['link', { rel: 'icon', type: 'image/webp', href: '/blog-/avatar.webp' }],
     ['link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }],
     ['link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }],
     [

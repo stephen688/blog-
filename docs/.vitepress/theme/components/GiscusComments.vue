@@ -73,7 +73,7 @@ watch(giscusTheme, () => {
         <code>docs/.vitepress/theme/data/site.ts</code> 即可生效。
       </p>
       <div class="giscus-setup-links">
-        <a href="https://github.com/stephen688/blog-pages/settings" target="_blank" rel="noreferrer" class="setup-link">
+        <a :href="`https://github.com/${GISCUS_CONFIG.repo}/settings`" target="_blank" rel="noreferrer" class="setup-link">
           开启仓库 Discussions →
         </a>
         <a href="https://giscus.app/zh-CN" target="_blank" rel="noreferrer" class="setup-link">

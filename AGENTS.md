@@ -10,7 +10,7 @@
 1. **视觉体系锁定「Yohaku × steve0v0」**：不得偏离已定稿的四页原型（首页、文稿目录、文章阅读页、书剧志）的设计语言；禁止私自引入花哨渐变卡片、硬阴影、霓虹光效或厚重 SaaS 筛选栏。
 2. **Markdown / 数据文件即唯一事实源**：文稿目录、专栏、标签索引、年度写作节律与构建期摘要必须由 VitePress 构建期数据加载器（`createContentLoader`）从 Markdown Frontmatter 自动派生，禁止在页面组件里手写重复的静态文章列表。
 3. **纯静态零服务器约束**：面向 GitHub Pages 静态托管，**禁止引入自建后端、数据库或运行时代理服务**。所有图片与书剧志封面必须以仓库静态资源（`docs/public/` 本地化资产）或免防盗链图床提供，严禁直链触发 `403/418` 破图。
-4. **子路径部署安全（已核实）**：本仓源码经 `.github/workflows/deploy.yml` 构建后发布到 `stephen688/blog-pages`（`main` 分支），线上路径为 `/blog-pages/`（VitePress `base: '/blog-pages/'`；如日后绑自定义域名再统一改为 `'/'`）。所有站内跳转与静态资源必须兼容 `base`（使用 `withBase()` 或相对路由），禁止裸写根路径 `/avatar.jpg` 导致线上 404。
+4. **子路径部署安全（已核实）**：本仓源码经 `.github/workflows/deploy.yml` 使用官方 `actions/deploy-pages` 零密钥发布到本仓 GitHub Pages，线上路径为 `/blog-/`（VitePress `base: '/blog-/'`；如日后绑自定义域名再统一改为 `'/'`）。所有站内跳转与静态资源必须兼容 `base`（使用 `withBase()` 或相对路由），禁止裸写根路径 `/avatar.jpg` 导致线上 404。
 5. **禁止过度拆 task 与过度测试**：按可独立验收的页面或能力推进，不为静态排版、文案或配色机械补写海量单测/快照测试；前端改动以 **真实 `pnpm build` + `pnpm preview` 浏览器深浅双色与移动端实测** 为核心验收标准。
 6. **秘密不进仓库，推送必须授权**：API Key、`DEPLOY_TOKEN`、私人未公开草稿或个人资料严禁写入源码或 Git 提交；**未经用户明确指令，禁止 `git push` 或触发线上部署**。
 
@@ -20,7 +20,7 @@
 
 - **本地工作根目录**：`D:\blog-v2`（与旧版 `D:\blog-` 完全隔离，严禁误改 `D:\blog-`）
 - **源码仓库**：`https://github.com/stephen688/blog-`（`main`）
-- **静态发布目标**：`stephen688/blog-pages`（由 `.github/workflows/deploy.yml` 推送 `docs/.vitepress/dist`）
+- **静态发布目标**：`stephen688/blog-` GitHub Pages（由 `.github/workflows/deploy.yml` 零密钥发布 `docs/.vitepress/dist` 至 `https://stephen688.github.io/blog-/`）
 
 基于 **VitePress + Vue 3 + TypeScript** 构建的个人静态出版与写作站，覆盖四块核心体验：
 
@@ -35,7 +35,7 @@
 D:\blog-v2\
 ├─ docs/
 │  ├─ .vitepress/
-│  │  ├─ config.mts                  # 站点配置、base: '/blog-pages/'、Markdown 与构建钩子
+│  │  ├─ config.mts                  # 站点配置、base: '/blog-/'、Markdown 与构建钩子
 │  │  └─ theme/
 │  │     ├─ index.ts                 # 自定义主题入口（覆盖 Layout 与全局组件）
 │  │     ├─ styles/                  # Yohaku tokens、排版与基础样式
@@ -47,7 +47,7 @@ D:\blog-v2\
 │  ├─ public/                        # 头像、站点图标、本地化封面等静态资源
 │  └─ index.md                       # 首页入口
 ├─ scripts/                          # 一次性辅助脚本（如封面静态化补齐）
-├─ .github/workflows/deploy.yml      # 自动构建并发布到 stephen688/blog-pages
+├─ .github/workflows/deploy.yml      # 自动构建并零密钥发布到 GitHub Pages
 ├─ package.json
 └─ AGENTS.md
 ```

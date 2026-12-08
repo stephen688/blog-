@@ -12,7 +12,7 @@ interface TocHeading {
   level: number
 }
 
-const { frontmatter } = useData()
+const { frontmatter, site } = useData()
 const route = useRoute()
 const { cmdOpen, copyText, showToast } = useTheme()
 
@@ -35,7 +35,9 @@ const companionNote = ref('')
 
 /* Current post metadata + Prev/Next derived from posts.data.ts */
 const currentPost = computed(() => {
-  const cleanRoute = route.path.replace(/^\/blog-pages/, '').replace(/\.html$/, '').replace(/\/$/, '')
+  const basePrefix = site.value.base.replace(/\/$/, '')
+  const stripped = basePrefix && route.path.startsWith(basePrefix) ? route.path.slice(basePrefix.length) : route.path
+  const cleanRoute = stripped.replace(/\.html$/, '').replace(/\/$/, '')
   return (
     allPosts.find((p) => p.url.replace(/\.html$/, '').replace(/\/$/, '') === cleanRoute) ||
     allPosts.find((p) => p.title === frontmatter.value.title) ||
@@ -63,7 +65,7 @@ const displayReadMin = computed(() => currentPost.value?.readMin || Number(front
 const displayWords = computed(() => currentPost.value?.words || Number(frontmatter.value.words) || 0)
 const displayTags = computed<string[]>(() => currentPost.value?.tags || (Array.isArray(frontmatter.value.tags) ? frontmatter.value.tags : []))
 const displaySummary = computed(() => currentPost.value?.summary || String(frontmatter.value.summary || frontmatter.value.excerpt || ''))
-const permalink = computed(() => `https://stephen688.github.io/blog-pages${currentPost.value?.url || '/posts/'}`)
+const permalink = computed(() => `https://stephen688.github.io/blog-${currentPost.value?.url || '/posts/'}`)
 
 /* Odometer Like Counter persisted per slug */
 const liked = ref(false)

@@ -64,7 +64,7 @@ export const SERIES_LIST: SeriesMeta[] = [
  * Real personal data sourced from steve0v0的小屋 (site.ts + steve0v0.me public API).
  */
 export const GISCUS_CONFIG = {
-  repo: 'stephen688/blog-pages' as `${string}/${string}`,
+  repo: 'stephen688/blog-' as `${string}/${string}`,
   repoId: '',
   category: 'Announcements',
   categoryId: '',

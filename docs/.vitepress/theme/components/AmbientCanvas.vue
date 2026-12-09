@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useData } from 'vitepress'
 import { useTheme } from '../composables/useTheme'
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
+const { frontmatter } = useData()
 const { theme, ambient } = useTheme()
+
+const isFirstLevel = computed(() =>
+  ['home', 'posts', 'moments', 'projects', 'shelf', 'about'].includes(String(frontmatter.value.layout || ''))
+)
 
 let rafId = 0
 let removeResize: (() => void) | null = null
@@ -21,8 +27,41 @@ onMounted(() => {
     uniform vec2 u_res;
     uniform float u_time;
     uniform float u_light;
-    float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-    vec2 hash2(vec2 p) { float n = sin(dot(p, vec2(127.1, 311.7))) * 43758.5453; return fract(vec2(n, n * 1.2154)); }
+
+    float hash(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+
+    vec2 hash2(vec2 p) {
+      float n = sin(dot(p, vec2(127.1, 311.7))) * 43758.5453;
+      return fract(vec2(n, n * 1.2154));
+    }
+
+    float noise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      vec2 u = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+        u.y
+      );
+    }
+
+    float fbm(vec2 p) {
+      float v = 0.0;
+      float a = 0.5;
+      mat2 m = mat2(0.8, 0.6, -0.6, 0.8);
+      for (int i = 0; i < 4; i++) {
+        v += a * noise(p);
+        p = m * p * 2.04;
+        a *= 0.5;
+      }
+      return v;
+    }
+
     vec3 starLayer(vec2 uv, float scale, float density, float t, float maxSize, float brightness) {
       vec2 gv = fract(uv * scale) - 0.5;
       vec2 id = floor(uv * scale);
@@ -32,26 +71,73 @@ onMounted(() => {
       float d = length(gv - offset);
       float size = mix(maxSize * 0.36, maxSize, fract(n * 73.1));
       float core = smoothstep(size, 0.0, d);
-      float twinkle = 0.8 + 0.2 * sin(t * (0.45 + fract(n * 31.4) * 0.9) + n * 62.8);
+      float halo = exp(-d / max(size * 1.75, 0.001)) * 0.2;
+      float twinkle = 0.76 + 0.24 * sin(t * (0.52 + fract(n * 31.4) * 1.1) + n * 62.8);
+
       float temp = fract(n * 19.7);
-      vec3 col = temp < 0.36 ? vec3(0.86, 0.72, 0.48) : temp < 0.60 ? vec3(0.70, 0.80, 0.94) : vec3(0.94, 0.92, 0.88);
-      return col * core * twinkle * brightness;
+      vec3 col = temp < 0.34 ? vec3(0.88, 0.74, 0.50)
+               : temp < 0.60 ? vec3(0.70, 0.81, 0.96)
+               : vec3(0.95, 0.93, 0.89);
+      return col * (core + halo) * twinkle * brightness;
     }
+
+    float shootingStar(vec2 p, float t, float cycle, float offsetSeed) {
+      float ts = t + offsetSeed;
+      float idx = floor(ts / cycle);
+      float local = fract(ts / cycle);
+      if (local > 0.13) return 0.0;
+      float prog = local / 0.13;
+      float fade = smoothstep(0.0, 0.22, prog) * smoothstep(1.0, 0.25, prog);
+      vec2 startPos = vec2(
+        mix(0.05, 0.72, hash(vec2(idx + offsetSeed, 1.7))),
+        mix(0.08, 0.46, hash(vec2(idx + offsetSeed, 5.3)))
+      );
+      vec2 dir = normalize(vec2(-0.88, -0.34 - hash(vec2(idx, 9.1)) * 0.1));
+      vec2 head = startPos + dir * prog * 0.54;
+      vec2 rel = p - head;
+      float along = dot(rel, -dir);
+      float perp = abs(dot(rel, vec2(dir.y, -dir.x)));
+      float tailLen = 0.16 * fade;
+      float tail = smoothstep(0.0026, 0.0, perp) * smoothstep(tailLen, 0.0, along) * step(0.0, along);
+      return tail * fade * 0.86;
+    }
+
     void main() {
       vec2 uv = gl_FragCoord.xy / u_res.xy;
       float aspect = u_res.x / max(u_res.y, 1.0);
       vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
-      vec3 col = mix(vec3(0.1098, 0.1098, 0.1176), vec3(0.996, 0.992, 0.980), u_light);
-      vec2 skyUv = p + vec2(u_time * 0.0014, u_time * 0.0004);
-      vec3 stars = starLayer(skyUv + 1.3, 42.0, 0.86, u_time * 0.5, 0.048, 0.34)
-                 + starLayer(skyUv * 1.1 + 5.1, 22.0, 0.89, u_time * 0.7, 0.04, 0.56)
-                 + starLayer(skyUv * 0.88 + 9.4, 12.0, 0.93, u_time * 0.6, 0.032, 0.72);
+
+      vec3 darkBg = vec3(0.1098, 0.1098, 0.1176);
+      vec3 lightBg = vec3(0.996, 0.992, 0.980);
+      vec3 col = mix(darkBg, lightBg, u_light);
+
+      vec2 skyUv = p + vec2(u_time * 0.0022, u_time * 0.0006);
+
+      /* Faint slowly drifting diagonal Milky Way stardust veil */
+      float mwDist = abs((p.y - 0.02) - p.x * 0.34);
+      float mwMask = exp(-mwDist * mwDist * 9.5);
+      float mwCloud = fbm(p * 3.1 + vec2(u_time * 0.012, u_time * 0.004));
+
+      vec3 stars = vec3(0.0);
+      stars += starLayer(skyUv + 1.3, 46.0, 0.83 - mwMask * 0.08, u_time * 0.6, 0.052, 0.34);
+      stars += starLayer(skyUv * 1.14 + 5.1, 27.0, 0.85 - mwMask * 0.06, u_time * 0.85, 0.044, 0.56);
+      stars += starLayer(skyUv * 0.92 + 9.4, 15.0, 0.88, u_time, 0.036, 0.78);
+      stars += starLayer(skyUv * 0.75 + 2.8, 8.5, 0.935, u_time * 0.7, 0.028, 0.92);
+
+      float meteor = shootingStar(p, u_time, 7.5, 2.0) + shootingStar(p, u_time, 11.3, 6.4);
+      vec3 mwDust = mix(vec3(0.24, 0.35, 0.54), vec3(0.72, 0.56, 0.34), 0.46) * mwMask * mwCloud * 0.052;
+
       if (u_light > 0.5) {
-        float luma = (stars.r + stars.g + stars.b) * 0.33;
-        col = mix(col, vec3(0.61, 0.41, 0.0), clamp(luma * 0.25, 0.0, 0.22));
+        float luma = (stars.r + stars.g + stars.b) * 0.33 + meteor;
+        col = mix(col, vec3(0.61, 0.41, 0.0), clamp(luma * 0.3, 0.0, 0.32));
       } else {
-        col += stars;
+        col += stars + mwDust + vec3(0.94, 0.84, 0.64) * meteor;
       }
+
+      /* Quiet natural vignette */
+      float vig = smoothstep(1.42, 0.35, length(p * vec2(0.72, 1.0)));
+      col = mix(col * (1.0 - (1.0 - u_light) * 0.14), col, vig);
+
       gl_FragColor = vec4(col, 1.0);
     }
   `
@@ -90,7 +176,7 @@ onMounted(() => {
   const uLight = gl.getUniformLocation(prog, 'u_light')
 
   const resize = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.75)
     canvas.width = Math.floor(window.innerWidth * dpr)
     canvas.height = Math.floor(window.innerHeight * dpr)
     gl.viewport(0, 0, canvas.width, canvas.height)
@@ -123,7 +209,11 @@ onUnmounted(() => {
   <canvas
     id="ambient-canvas"
     ref="canvasRef"
-    :class="{ 'is-light': theme === 'light', 'is-off': ambient === 'off' }"
+    :class="{
+      'is-light': theme === 'light',
+      'is-first-level': isFirstLevel,
+      'is-off': ambient === 'off'
+    }"
     aria-hidden="true"
   />
 </template>
@@ -136,9 +226,11 @@ onUnmounted(() => {
   height: 100%;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.24;
+  opacity: 0.34;
   transition: opacity 320ms var(--ease-out);
 }
-#ambient-canvas.is-light { opacity: 0.1; }
+#ambient-canvas.is-first-level { opacity: 1; }
+#ambient-canvas.is-light { opacity: 0.25; }
+#ambient-canvas.is-first-level.is-light { opacity: 0.82; }
 #ambient-canvas.is-off { opacity: 0; }
 </style>

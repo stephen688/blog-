@@ -13,6 +13,7 @@ import ArticlePage from './components/ArticlePage.vue'
 import ShelfPage from './components/ShelfPage.vue'
 import AboutPage from './components/AboutPage.vue'
 import MomentsPage from './components/MomentsPage.vue'
+import ProjectsPage from './components/ProjectsPage.vue'
 
 const { frontmatter, page } = useData()
 const { initThemeState } = useTheme()
@@ -35,6 +36,8 @@ onMounted(() => {
     <ShelfPage v-else-if="frontmatter.layout === 'shelf'" />
 
     <MomentsPage v-else-if="frontmatter.layout === 'moments'" />
+
+    <ProjectsPage v-else-if="frontmatter.layout === 'projects'" />
 
     <AboutPage v-else-if="frontmatter.layout === 'about'" />
 

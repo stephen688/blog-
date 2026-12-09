@@ -396,7 +396,10 @@ onUnmounted(() => {
     <!-- SECTION 3: Real Selected Works + Subtle Edge-Faded Marquee -->
     <section class="section reveal" id="projects">
       <div class="container">
-        <h2 class="section-title">代表项目</h2>
+        <div class="section-head-row">
+          <h2 class="section-title">代表项目</h2>
+          <a :href="withBase('/projects/')" class="section-more">全部项目 →</a>
+        </div>
 
         <div class="works-list">
           <a

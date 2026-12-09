@@ -58,6 +58,7 @@
   --syn-str: #a9c0a8;
   --syn-bool: #b8b1d4;
   --syn-punct: rgba(238, 235, 228, 0.42);
+  --bp-grid: rgba(255, 255, 255, 0.032);
 }
 
 html[data-theme="light"] {
@@ -104,6 +105,7 @@ html[data-theme="light"] {
   --syn-str: #3e6b48;
   --syn-bool: #5e548e;
   --syn-punct: rgba(31, 29, 26, 0.42);
+  --bp-grid: rgba(28, 27, 25, 0.038);
 }
 
 * {

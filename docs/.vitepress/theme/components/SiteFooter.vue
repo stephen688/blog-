@@ -30,7 +30,7 @@ const { theme, ambient, setTheme, setAmbient, copyText, openCmdPalette } = useTh
               <ul class="footer-list">
                 <li><a :href="withBase('/posts/')">全部博客</a></li>
                 <li><a :href="withBase('/#projects')">代表项目</a></li>
-                <li><a :href="withBase('/#lab')">关于与行迹</a></li>
+                <li><a :href="withBase('/about/')">关于与行迹</a></li>
                 <li><a :href="withBase('/rss.xml')" target="_blank" rel="noreferrer">RSS 订阅</a></li>
               </ul>
             </div>
@@ -38,7 +38,7 @@ const { theme, ambient, setTheme, setAmbient, copyText, openCmdPalette } = useTh
             <div>
               <div class="footer-heading">生活</div>
               <ul class="footer-list">
-                <li><a :href="withBase('/#life')">近期碎念</a></li>
+                <li><a :href="withBase('/moments/')">瞬间与碎念</a></li>
                 <li><a :href="withBase('/shelf/')">书剧志</a></li>
                 <li><a :href="SITE_DATA.githubUrl" target="_blank" rel="noreferrer">GitHub</a></li>
                 <li>

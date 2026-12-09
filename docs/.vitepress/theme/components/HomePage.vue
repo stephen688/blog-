@@ -361,7 +361,10 @@ onUnmounted(() => {
 
           <aside class="side-col" id="life">
             <div>
-              <h2 class="section-title">碎念</h2>
+              <div class="section-head-row">
+                <h2 class="section-title">碎念</h2>
+                <a :href="withBase('/moments/')" class="section-more">全部瞬间 →</a>
+              </div>
               <div class="musing-list">
                 <div v-for="(m, idx) in SITE_DATA.musings" :key="idx" class="musing-item">
                   <p class="musing-text">{{ m.text }}</p>
@@ -430,7 +433,10 @@ onUnmounted(() => {
     <!-- SECTION 4: Quiet Tech Lab & Real Journey -->
     <section class="section reveal" id="lab">
       <div class="container">
-        <h2 class="section-title">关于与行迹</h2>
+        <div class="section-head-row">
+          <h2 class="section-title">关于与行迹</h2>
+          <a :href="withBase('/about/')" class="section-more">完整关于 →</a>
+        </div>
 
         <div class="lab-split">
           <div class="console-box">

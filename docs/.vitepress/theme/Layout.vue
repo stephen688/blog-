@@ -11,6 +11,8 @@ import HomePage from './components/HomePage.vue'
 import PostsIndexPage from './components/PostsIndexPage.vue'
 import ArticlePage from './components/ArticlePage.vue'
 import ShelfPage from './components/ShelfPage.vue'
+import AboutPage from './components/AboutPage.vue'
+import MomentsPage from './components/MomentsPage.vue'
 
 const { frontmatter, page } = useData()
 const { initThemeState } = useTheme()
@@ -31,6 +33,10 @@ onMounted(() => {
     <PostsIndexPage v-else-if="frontmatter.layout === 'posts'" />
 
     <ShelfPage v-else-if="frontmatter.layout === 'shelf'" />
+
+    <MomentsPage v-else-if="frontmatter.layout === 'moments'" />
+
+    <AboutPage v-else-if="frontmatter.layout === 'about'" />
 
     <main v-else-if="page.isNotFound" class="placeholder-stage">
       <h1>404 · 页面走失在留白里</h1>

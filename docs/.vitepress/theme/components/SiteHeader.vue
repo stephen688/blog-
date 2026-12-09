@@ -17,6 +17,8 @@ let lastY = 0
 
 const activeNav = computed(() => {
   const p = route.path
+  if (p.includes('/moments')) return 'moments'
+  if (p.includes('/about')) return 'about'
   if (p.includes('/shelf')) return 'shelf'
   if (p.includes('/posts')) return 'posts'
   return 'home'
@@ -92,6 +94,14 @@ onUnmounted(() => {
             </a>
           </li>
           <li>
+            <a :href="withBase('/moments/')" class="nav-link" :class="{ 'is-active': activeNav === 'moments' }">
+              <span>瞬间</span>
+              <svg class="active-curve" viewBox="0 0 28 7" fill="none" aria-hidden="true">
+                <path d="M2 4.8C8 1.8 18 1.6 26 4.2" stroke="#cfa25f" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+            </a>
+          </li>
+          <li>
             <a :href="withBase('/#projects')" class="nav-link">
               <span>项目</span>
               <svg class="active-curve" viewBox="0 0 28 7" fill="none" aria-hidden="true">
@@ -108,7 +118,7 @@ onUnmounted(() => {
             </a>
           </li>
           <li>
-            <a :href="withBase('/#lab')" class="nav-link">
+            <a :href="withBase('/about/')" class="nav-link" :class="{ 'is-active': activeNav === 'about' }">
               <span>关于</span>
               <svg class="active-curve" viewBox="0 0 28 7" fill="none" aria-hidden="true">
                 <path d="M2 4.8C8 1.8 18 1.6 26 4.2" stroke="#cfa25f" stroke-width="1.5" stroke-linecap="round" />
@@ -185,9 +195,10 @@ onUnmounted(() => {
       </div>
       <a :href="withBase('/')" class="mobile-drawer-link" @click="closeMobile">首页</a>
       <a :href="withBase('/posts/')" class="mobile-drawer-link" @click="closeMobile">文稿 · 全部博客</a>
+      <a :href="withBase('/moments/')" class="mobile-drawer-link" @click="closeMobile">瞬间 · 旅途与碎念</a>
       <a :href="withBase('/#projects')" class="mobile-drawer-link" @click="closeMobile">项目</a>
       <a :href="withBase('/shelf/')" class="mobile-drawer-link" @click="closeMobile">书剧志 · 书籍与剧集</a>
-      <a :href="withBase('/#lab')" class="mobile-drawer-link" @click="closeMobile">关于 · 终端与行迹</a>
+      <a :href="withBase('/about/')" class="mobile-drawer-link" @click="closeMobile">关于 · 人物志</a>
     </div>
   </div>
 </template>

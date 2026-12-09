@@ -48,7 +48,9 @@ const allItems = computed<CmdEntry[]>(() => {
   const navItems: CmdEntry[] = [
     { id: 'nav-home', label: '返回首页', kind: '页面', search: '首页 home', run: () => go('/') },
     { id: 'nav-posts', label: '浏览全部文稿', kind: '页面', search: '文稿 博客 posts blog', run: () => go('/posts/') },
+    { id: 'nav-moments', label: '浏览瞬间与旅途图集', kind: '页面', search: '瞬间 旅途 碎念 moments photos', run: () => go('/moments/') },
     { id: 'nav-shelf', label: '翻阅书剧志', kind: '页面', search: '书剧志 读书 剧集 shelf', run: () => go('/shelf/') },
+    { id: 'nav-about', label: '关于 steve0v0', kind: '页面', search: '关于 人物志 简历 about resume', run: () => go('/about/') },
     {
       id: 'act-theme',
       label: '切换深浅外观',

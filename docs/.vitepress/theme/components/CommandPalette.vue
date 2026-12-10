@@ -50,6 +50,7 @@ const allItems = computed<CmdEntry[]>(() => {
     { id: 'nav-posts', label: '浏览全部文稿', kind: '页面', search: '文稿 博客 posts blog', run: () => go('/posts/') },
     { id: 'nav-moments', label: '浏览瞬间与旅途图集', kind: '页面', search: '瞬间 旅途 碎念 moments photos', run: () => go('/moments/') },
     { id: 'nav-projects', label: '浏览代表开源项目', kind: '页面', search: '项目 作品 开源 projects', run: () => go('/projects/') },
+    { id: 'nav-tools', label: '打开工具箱', kind: '页面', search: '工具箱 模型 分工 agent tools', run: () => go('/tools/') },
     { id: 'nav-shelf', label: '翻阅书剧志', kind: '页面', search: '书剧志 读书 剧集 shelf', run: () => go('/shelf/') },
     { id: 'nav-about', label: '关于 steve0v0', kind: '页面', search: '关于 人物志 简历 about resume', run: () => go('/about/') },
     {

@@ -8,7 +8,7 @@ const { frontmatter } = useData()
 const { theme, ambient } = useTheme()
 
 const isFirstLevel = computed(() =>
-  ['home', 'posts', 'moments', 'projects', 'shelf', 'about'].includes(String(frontmatter.value.layout || ''))
+  ['home', 'posts', 'moments', 'projects', 'tools', 'shelf', 'about'].includes(String(frontmatter.value.layout || ''))
 )
 
 let rafId = 0

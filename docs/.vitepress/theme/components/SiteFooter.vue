@@ -30,6 +30,7 @@ const { theme, ambient, setTheme, setAmbient, copyText, openCmdPalette } = useTh
               <ul class="footer-list">
                 <li><a :href="withBase('/posts/')">全部博客</a></li>
                 <li><a :href="withBase('/projects/')">代表项目</a></li>
+                <li><a :href="withBase('/tools/')">AI Coding 工具箱</a></li>
                 <li><a :href="withBase('/about/')">关于与行迹</a></li>
                 <li><a :href="withBase('/rss.xml')" target="_blank" rel="noreferrer">RSS 订阅</a></li>
               </ul>

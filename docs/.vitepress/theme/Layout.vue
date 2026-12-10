@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { defineAsyncComponent, onMounted } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { useTheme } from './composables/useTheme'
 import AmbientCanvas from './components/AmbientCanvas.vue'
@@ -14,6 +14,8 @@ import ShelfPage from './components/ShelfPage.vue'
 import AboutPage from './components/AboutPage.vue'
 import MomentsPage from './components/MomentsPage.vue'
 import ProjectsPage from './components/ProjectsPage.vue'
+
+const ToolsPage = defineAsyncComponent(() => import('./components/ToolsPage.vue'))
 
 const { frontmatter, page } = useData()
 const { initThemeState } = useTheme()
@@ -38,6 +40,8 @@ onMounted(() => {
     <MomentsPage v-else-if="frontmatter.layout === 'moments'" />
 
     <ProjectsPage v-else-if="frontmatter.layout === 'projects'" />
+
+    <ToolsPage v-else-if="frontmatter.layout === 'tools'" />
 
     <AboutPage v-else-if="frontmatter.layout === 'about'" />
 

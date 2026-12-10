@@ -57,6 +57,10 @@ const filteredFolios = computed(() =>
 
 const journeyFolios = computed(() => filteredFolios.value.filter((f) => f.tier === 'journey'))
 const walkFolios = computed(() => filteredFolios.value.filter((f) => f.tier === 'walk'))
+const allJourneyFolios = MOMENTS_DATA.folios.filter((f) => f.tier === 'journey')
+const allWalkFolios = MOMENTS_DATA.folios.filter((f) => f.tier === 'walk')
+const journeyArchiveCount = allJourneyFolios.reduce((total, folio) => total + folio.totalArchiveCount, 0)
+const walkFrameCount = allWalkFolios.reduce((total, folio) => total + folio.frames.length, 0)
 
 const visibleSays = computed<SayItem[]>(() => {
   const base = MOMENTS_DATA.says
@@ -409,7 +413,7 @@ onUnmounted(() => {
               :class="{ 'is-active': activeScope === 'all' }"
               @click="activeScope = 'all'"
             >
-              全部行迹
+              全部图集
             </button>
             <button
               type="button"
@@ -417,7 +421,7 @@ onUnmounted(() => {
               :class="{ 'is-active': activeScope === 'journey' }"
               @click="activeScope = 'journey'"
             >
-              远行长册
+              主题长册
             </button>
             <button
               type="button"
@@ -445,10 +449,10 @@ onUnmounted(() => {
 
         <!-- MODE 1: SPREAD -->
         <template v-if="galleryMode === 'spread'">
-          <section v-if="journeyFolios.length" aria-label="远行长册">
+          <section v-if="journeyFolios.length" aria-label="主题长册">
             <div class="section-head">
-              <h2 class="section-h2">远行长册</h2>
-              <span class="section-note num">跨城与出境 · {{ journeyFolios.length }} 卷</span>
+              <h2 class="section-h2">主题长册</h2>
+              <span class="section-note num">远行与校园 · {{ journeyFolios.length }} 卷</span>
             </div>
 
             <div class="journeys-stack-list">
@@ -604,7 +608,7 @@ onUnmounted(() => {
                     <div class="alcove-sub">{{ f.subtitle }}</div>
                   </div>
                   <div class="alcove-right num">
-                    <div>{{ f.city }} · {{ f.year }}</div>
+                    <div>{{ f.city }} · {{ f.year || f.dateRange }}</div>
                     <div>{{ f.frames.length }} 帧<template v-if="f.tier === 'journey'"> / 共 {{ f.totalArchiveCount }}</template></div>
                   </div>
                 </div>
@@ -773,8 +777,8 @@ onUnmounted(() => {
             <section class="rail-block" aria-label="行迹简报">
               <h2 class="rail-title">行迹简报</h2>
               <div class="footprint-stats num">
-                <div class="footprint-row"><span>远行长册</span><strong>3 卷 · 428 帧原片</strong></div>
-                <div class="footprint-row"><span>粤地近游</span><strong>6 卷 · 50 帧</strong></div>
+                <div class="footprint-row"><span>主题长册</span><strong>{{ allJourneyFolios.length }} 卷 · {{ journeyArchiveCount }} 帧原片</strong></div>
+                <div class="footprint-row"><span>粤地近游</span><strong>{{ allWalkFolios.length }} 卷 · {{ walkFrameCount }} 帧</strong></div>
                 <div class="footprint-row"><span>抵达足迹</span><strong>马来西亚 · 四川 · 宁沪 · 粤</strong></div>
               </div>
             </section>
@@ -838,6 +842,7 @@ onUnmounted(() => {
           >
             <div class="dr-card-tilt">
               <img
+                v-if="!cardPositionClass(i).startsWith('is-far-')"
                 class="dr-card-img"
                 :src="resolveImg(item.src)"
                 :alt="`${drTitle} 第 ${i + 1} 帧`"
@@ -865,7 +870,7 @@ onUnmounted(() => {
           :aria-label="`切换至第 ${i + 1} 帧`"
           @click="drIndex = i"
         >
-          <img :src="resolveImg(item.src)" alt="" />
+          <img :src="resolveImg(item.src)" alt="" loading="lazy" />
           <span class="film-idx num">{{ String(i + 1).padStart(2, '0') }}A</span>
         </button>
       </div>

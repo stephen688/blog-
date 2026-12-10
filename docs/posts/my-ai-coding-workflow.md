@@ -18,7 +18,7 @@ readMin: 6
 
 想减少这种“许愿式编程”带来的反复维修，就得把开发过程变得更加系统化，让 AI 按照明确的需求推进。
 
-![coding-comparison.png](https://img.steve0v0.me/moments/2026/11/ea747c8c304b498fb51b55cfd377ec52.webp)
+![coding-comparison.png](https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-ea747c8c304b498fb51b55cfd377ec52.webp)
 
 把需求、计划和验证接起来，才能及时发现偏差
 
@@ -26,7 +26,7 @@ readMin: 6
 
 也就是怎么和 AI 配合，**把一个功能从想法推进到代码提交**。
 
-![workflow.png](https://img.steve0v0.me/moments/2026/11/7ca818829ad14a88a3eea27371919ab3.webp)
+![workflow.png](https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-7ca818829ad14a88a3eea27371919ab3.webp)
 
 从需求对齐到提交代码
 
@@ -38,7 +38,7 @@ readMin: 6
 
 你可以把它理解成给 AI 每次干活都会遵守的规则，一般可以包括：项目分层、代码风格、一些项目的硬约束，以及本文介绍的开发流程，都可以在里面约定。
 
-![agents-rules.png](https://img.steve0v0.me/moments/2026/11/17660b6ece044449b23ec8954baf82ec.webp)
+![agents-rules.png](https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-17660b6ece044449b23ec8954baf82ec.webp)
 
 把项目结构、代码风格和长期约定写清楚
 
@@ -48,7 +48,7 @@ readMin: 6
 
 这样既能让 AI 更准确地理解需求，也能让你提前弄清楚：它准备怎么做，哪些地方需要自己决定。
 
-![grill-me.png](https://img.steve0v0.me/moments/2026/11/dc63e3c8ce174bdfa118d4bd14a7bd1d.webp)
+![grill-me.png](https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-dc63e3c8ce174bdfa118d4bd14a7bd1d.webp)
 
 用 grill-me，把模糊想法聊成具体需求
 
@@ -72,7 +72,7 @@ readMin: 6
 
 计划确定后，就可以让 AI 开工了。对于 bug 修复和较复杂的业务，我会采用 **TDD，也就是测试驱动开发**，并用对应的 Skill 让 AI 按步骤执行。
 
-![tdd.png](https://img.steve0v0.me/moments/2026/11/8296d5268d07456eb2ecaa0e3111a048.webp)
+![tdd.png](https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-8296d5268d07456eb2ecaa0e3111a048.webp)
 
 RED → GREEN → REFACTOR：用测试约束实现
 
@@ -118,7 +118,7 @@ AI 一次生成了很多代码，逐行看下来很费劲，又担心出现问�
 
 执行时，可以让 AI 通过电脑上的自动化工具操作页面，减少重复的手动点击。
 
-![verification.png](https://img.steve0v0.me/moments/2026/11/420810410aaf444594ec6b51206dc7d2.webp)
+![verification.png](https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-420810410aaf444594ec6b51206dc7d2.webp)
 
 按改动范围选择检查，凭实际结果判断
 

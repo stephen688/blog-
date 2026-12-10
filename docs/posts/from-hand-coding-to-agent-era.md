@@ -16,7 +16,7 @@ readMin: 6
 
 我大致把它分成几个阶段：**古法编程、半古法编程、Agent 1.0，再到现在的 Agent 2.0，以及未来可能会出现的“产研一体化时代”。**
 
-![从古法编程到产研一体化：程序员的五个阶段](https://img.steve0v0.me/moments/2026/11/8596c52bd11c4078b13c90f6d2f1745c.webp)
+![从古法编程到产研一体化：程序员的五个阶段](https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-8596c52bd11c4078b13c90f6d2f1745c.webp)
 
 作为一个还没入行的双非大学生，从入学到现在，基本赶上了这一路变化。
 
@@ -32,7 +32,7 @@ readMin: 6
 
 现在在“AI 大人”眼里，这些基础代码可能就是“钻木取火”，但对当时的我来说，确实非常费劲。
 
-![古法手搓代码与AI打火机](https://img.steve0v0.me/moments/2026/11/5a4550f75a0e48578411d0e3c48d5cab.webp)
+![古法手搓代码与AI打火机](https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-5a4550f75a0e48578411d0e3c48d5cab.webp)
 
 ## 二、半古法编程
 
@@ -72,7 +72,7 @@ readMin: 6
 
 我当时就跟朋友说，完了呀，这等我毕业后程序员岗位都没了啊？真的是世界观崩塌了。
 
-![有一种李鸿章当年去美国的感觉](https://img.steve0v0.me/moments/2026/11/9091be139d234d29bca0f78648d3f662.webp)
+![有一种李鸿章当年去美国的感觉](https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-9091be139d234d29bca0f78648d3f662.webp)
 
 **到了这个时候，我其实还是不情愿用 AI。**
 
@@ -132,6 +132,6 @@ readMin: 6
 
 很多人的心路历程应该和我差不多，大概就是从恐慌，到震惊瘫坐，再到迷茫，最后只剩无奈。
 
-![心路历程四格：恐慌、震惊瘫坐、迷茫、无奈](https://img.steve0v0.me/moments/2026/11/7e5a10ade5d0421aa87ea1ec193f3b71.webp)
+![心路历程四格：恐慌、震惊瘫坐、迷茫、无奈](https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-7e5a10ade5d0421aa87ea1ec193f3b71.webp)
 
 也许等我毕业，随着这个趋势下去，整个社会的运转方式和行业格局，都已经被 AI 改写了。

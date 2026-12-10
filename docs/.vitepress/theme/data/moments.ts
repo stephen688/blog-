@@ -2059,7 +2059,7 @@ export const MOMENTS_DATA: MomentsDataset = {
       "location": "",
       "content": "又是一门恶心至极的课",
       "images": [
-        "https://img.steve0v0.me/moments/2026/10/2ca8eeaddf30407ea5304cb4db3a2064.webp"
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-2ca8eeaddf30407ea5304cb4db3a2064.webp"
       ],
       "likes": 19
     },
@@ -2071,7 +2071,7 @@ export const MOMENTS_DATA: MomentsDataset = {
       "location": "",
       "content": "也是当上设计师了",
       "images": [
-        "https://img.steve0v0.me/moments/2026/10/74c2d2e06d0f4b5da122e9039c5d286d.webp"
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-74c2d2e06d0f4b5da122e9039c5d286d.webp"
       ],
       "likes": 18
     },
@@ -2083,8 +2083,8 @@ export const MOMENTS_DATA: MomentsDataset = {
       "location": "广外语心湖",
       "content": "迟来的人文关怀",
       "images": [
-        "https://img.steve0v0.me/moments/2026/10/f63732da427043aaa2d09a3eb246dad6.webp",
-        "https://img.steve0v0.me/moments/2026/10/2997b4bdaabc4168b7668ead7a18c0e5.webp"
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-f63732da427043aaa2d09a3eb246dad6.webp",
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-2997b4bdaabc4168b7668ead7a18c0e5.webp"
       ],
       "likes": 17
     },
@@ -2096,9 +2096,9 @@ export const MOMENTS_DATA: MomentsDataset = {
       "location": "",
       "content": "重磅发布🎇\n个人博客小程序1.01版本\n欢迎访问！\n\n虽历经波折，也是第一次跑完了域名服务器到备案的完整流程。",
       "images": [
-        "https://img.steve0v0.me/moments/2026/10/cbb1ed9ad652474c9d8ecf207e31c7ef.webp",
-        "https://img.steve0v0.me/moments/2026/10/3caa9e48f932499690a2083e37cb04ef.webp",
-        "https://img.steve0v0.me/moments/2026/10/e622ba4e79674bdb90b04157e258dac1.webp"
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-cbb1ed9ad652474c9d8ecf207e31c7ef.webp",
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-3caa9e48f932499690a2083e37cb04ef.webp",
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-e622ba4e79674bdb90b04157e258dac1.webp"
       ],
       "likes": 16
     },
@@ -2110,8 +2110,8 @@ export const MOMENTS_DATA: MomentsDataset = {
       "location": "",
       "content": "喜欢这种只有代码和健身的生活",
       "images": [
-        "https://img.steve0v0.me/moments/2026/10/56b7a23537ad4b0f883875f44898007a.webp",
-        "https://img.steve0v0.me/moments/2026/10/47abe2411b13414880d619d1e0236ff1.webp"
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-56b7a23537ad4b0f883875f44898007a.webp",
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-47abe2411b13414880d619d1e0236ff1.webp"
       ],
       "likes": 15
     },
@@ -2123,8 +2123,8 @@ export const MOMENTS_DATA: MomentsDataset = {
       "location": "",
       "content": "一个人的中秋节也可以快乐",
       "images": [
-        "https://img.steve0v0.me/moments/2026/09/4b91ca46bcc14526aca06982bdae67f4.webp",
-        "https://img.steve0v0.me/moments/2026/09/f44772f5065344f6a33c248193640232.webp"
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-4b91ca46bcc14526aca06982bdae67f4.webp",
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-f44772f5065344f6a33c248193640232.webp"
       ],
       "likes": 10
     },
@@ -2136,7 +2136,7 @@ export const MOMENTS_DATA: MomentsDataset = {
       "location": "",
       "content": "一年过的真快。\n今年作为面试官看着来面试的学弟学妹们，\n彷佛也看到了去年初识编程，憧憬未来的那个自己。",
       "images": [
-        "https://img.steve0v0.me/moments/2026/09/82b6f0e5ab6c435bb114a9300e1d08cd.webp"
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-82b6f0e5ab6c435bb114a9300e1d08cd.webp"
       ],
       "likes": 11
     },
@@ -2148,7 +2148,7 @@ export const MOMENTS_DATA: MomentsDataset = {
       "location": "",
       "content": "天天跑这些评测，我钱包真炸了",
       "images": [
-        "https://img.steve0v0.me/moments/2026/09/4fc3cb3d2a9643d7b2a76cac37cf4c92.webp"
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-4fc3cb3d2a9643d7b2a76cac37cf4c92.webp"
       ],
       "likes": 12
     },
@@ -2160,9 +2160,9 @@ export const MOMENTS_DATA: MomentsDataset = {
       "location": "",
       "content": "✅分享一个日常可替代豆包的手机ai工具——\nqwen studio。除了速度慢点，模型能力，回答质量都没话说。",
       "images": [
-        "https://img.steve0v0.me/moments/2026/09/022db35dd50647c2a7aac59704c224e1.png?imageView2/2/w/1920/h/1920/q/82/format/webp",
-        "https://img.steve0v0.me/moments/2026/09/eb13a1aeceae484ab56613a3e502e544.png?imageView2/2/w/1920/h/1920/q/82/format/webp",
-        "https://img.steve0v0.me/moments/2026/09/faf6189c85de4494b1d8dbac7830bc0e.png"
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-022db35dd50647c2a7aac59704c224e1.png",
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-eb13a1aeceae484ab56613a3e502e544.png",
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-faf6189c85de4494b1d8dbac7830bc0e.png"
       ],
       "likes": 8
     },
@@ -2174,8 +2174,8 @@ export const MOMENTS_DATA: MomentsDataset = {
       "location": "广东外语外贸大学",
       "content": "早买早享受",
       "images": [
-        "https://img.steve0v0.me/moments/2026/09/314e7915648349ff83e2507f6abf4b2e.jpg",
-        "https://img.steve0v0.me/moments/2026/09/5cf565e1df5743289d34a9d138a94a0d.jpg"
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-314e7915648349ff83e2507f6abf4b2e.jpg",
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-5cf565e1df5743289d34a9d138a94a0d.jpg"
       ],
       "likes": 21
     },
@@ -2187,9 +2187,9 @@ export const MOMENTS_DATA: MomentsDataset = {
       "location": "广州市·广州南站",
       "content": "Freshman year is over 📚\n大一匆匆落幕，期末考的两周却漫长得像一个世纪⌛\n一年修了三十余门课、七十多学分 📝.\n忙忙碌碌一整年，除却多了手机与电脑💻📱，生活轨迹似与高中别无两样。\n暂别大一的忙碌，依旧我们都有光明的未来✨",
       "images": [
-        "https://cdn.jsdelivr.net/gh/stephen688/blog-images@main/images/steve-home-2026-07-02-1433-01.jpg",
-        "https://img.steve0v0.me/optimized/2026-10-01/0a5f0406db0b73a7384d.webp",
-        "https://img.steve0v0.me/optimized/2026-10-01/16874cf6c2bea5f9c708.webp"
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/steve-home-2026-07-02-1433-01.jpg",
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-0a5f0406db0b73a7384d.webp",
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-16874cf6c2bea5f9c708.webp"
       ],
       "likes": 14
     },
@@ -2201,9 +2201,9 @@ export const MOMENTS_DATA: MomentsDataset = {
       "location": "",
       "content": "Quanta杯结算\n开弓没有回头箭，依旧相信我们都有光明的未来",
       "images": [
-        "https://cdn.jsdelivr.net/gh/stephen688/blog-images@main/images/steve-home-2026-06-17-1955-01.jpg",
-        "https://img.steve0v0.me/optimized/2026-10-01/3573c3e1487ffd6f54d2.webp",
-        "https://cdn.jsdelivr.net/gh/stephen688/blog-images@main/images/steve-home-2026-06-17-1955-03.jpg"
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/steve-home-2026-06-17-1955-01.jpg",
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-3573c3e1487ffd6f54d2.webp",
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/steve-home-2026-06-17-1955-03.jpg"
       ],
       "likes": 11
     },
@@ -2215,8 +2215,8 @@ export const MOMENTS_DATA: MomentsDataset = {
       "location": "",
       "content": "中午没饭吃没觉睡🙄\n开学三天已老实😇\n(34567节连堂堪比毛衣的两个六点四十)",
       "images": [
-        "https://cdn.jsdelivr.net/gh/stephen688/blog-images@main/images/steve-home-2026-03-04-2032-01.jpg",
-        "https://img.steve0v0.me/optimized/2026-10-01/cdb44e37980bd4a1ea0b.webp"
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/steve-home-2026-03-04-2032-01.jpg",
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-content-cdb44e37980bd4a1ea0b.webp"
       ],
       "likes": 20
     },
@@ -2228,9 +2228,9 @@ export const MOMENTS_DATA: MomentsDataset = {
       "location": "",
       "content": "老友聚",
       "images": [
-        "https://cdn.jsdelivr.net/gh/stephen688/blog-images@main/images/steve-home-2026-02-13-0928-01.jpg",
-        "https://cdn.jsdelivr.net/gh/stephen688/blog-images@main/images/steve-home-2026-02-13-0928-02.jpg",
-        "https://cdn.jsdelivr.net/gh/stephen688/blog-images@main/images/steve-home-2026-02-13-0928-03.jpg"
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/steve-home-2026-02-13-0928-01.jpg",
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/steve-home-2026-02-13-0928-02.jpg",
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/steve-home-2026-02-13-0928-03.jpg"
       ],
       "likes": 19
     },
@@ -2242,9 +2242,9 @@ export const MOMENTS_DATA: MomentsDataset = {
       "location": "",
       "content": "聚是一团火，散是满天星\n愿友谊的火种永不熄灭",
       "images": [
-        "https://cdn.jsdelivr.net/gh/stephen688/blog-images@main/images/steve-home-2025-09-13-01.jpg",
-        "https://cdn.jsdelivr.net/gh/stephen688/blog-images@main/images/steve-home-2025-09-13-02.jpg",
-        "https://cdn.jsdelivr.net/gh/stephen688/blog-images@main/images/steve-home-2025-09-13-03.jpg"
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/steve-home-2025-09-13-01.jpg",
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/steve-home-2025-09-13-02.jpg",
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/steve-home-2025-09-13-03.jpg"
       ],
       "likes": 12
     },
@@ -2256,9 +2256,9 @@ export const MOMENTS_DATA: MomentsDataset = {
       "location": "",
       "content": "孤独是一种灵魂的享受",
       "images": [
-        "https://cdn.jsdelivr.net/gh/stephen688/blog-images@main/images/steve-home-2025-09-09-01.jpg",
-        "https://cdn.jsdelivr.net/gh/stephen688/blog-images@main/images/steve-home-2025-09-09-02.jpg",
-        "https://cdn.jsdelivr.net/gh/stephen688/blog-images@main/images/steve-home-2025-09-09-03.jpg"
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/steve-home-2025-09-09-01.jpg",
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/steve-home-2025-09-09-02.jpg",
+        "https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/steve-home-2025-09-09-03.jpg"
       ],
       "likes": 9
     }

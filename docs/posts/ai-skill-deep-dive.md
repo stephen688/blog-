@@ -38,17 +38,17 @@ AI 时代下，你一定听说过 **Skill**，甚至可能已经把别人的 **S
 
 更关键的是，这个模板可以**迭代**。每次哪里不满意，直接调整 **Skill**，下一次的笔记自动升级，再也不用从头教一遍。
 
-![img](https://cdn.jsdelivr.net/gh/stephen688/blog-images@main/images/3839da86-040b-40dc-942d-6122e80c7158.jpg)
+![img](https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/3839da86-040b-40dc-942d-6122e80c7158.jpg)
 
 因此，**Skill 就是把一项固定工作，写成一个约定好的流程，让 AI 每次照着执行。**
 
-![img](https://cdn.jsdelivr.net/gh/stephen688/blog-images@main/images/0fa8a070-a191-429f-8b6b-7e5f78ed7a5d.png)
+![img](https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/0fa8a070-a191-429f-8b6b-7e5f78ed7a5d.png)
 
 ## 一个 Skill 里面有什么
 
 拆开一个 Skill 文件夹，一般是这几个部分：
 
-![img](https://cdn.jsdelivr.net/gh/stephen688/blog-images@main/images/e9a9cfa4-1226-4c9c-8410-a692ac6e181e.jpg)
+![img](https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/e9a9cfa4-1226-4c9c-8410-a692ac6e181e.jpg)
 
 ### SKILL.md
 
@@ -91,7 +91,7 @@ data/ 和 references/ 是知识储备。相关资料放进去，AI 回答时先�
 ## Skill 怎么工作的
 整个过程分五步 👇
 
-![img](https://cdn.jsdelivr.net/gh/stephen688/blog-images@main/images/cbbd050f-3618-495c-8ea3-2c1885ae6626.jpg)
+![img](https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/cbbd050f-3618-495c-8ea3-2c1885ae6626.jpg)
 
 ### ①发起任务
 你给 AI 下指令。

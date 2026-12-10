@@ -74,7 +74,7 @@ export const GISCUS_CONFIG = {
 
 export const SITE_DATA = {
   name: 'steve0v0',
-  avatar: '/avatar.webp',
+  avatar: 'https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-avatar.webp',
   motto: '我们都有光明的未来',
   profession: 'Full-Stack Engineer · AI Agent Explorer · Guangzhou',
   professionZh: '全栈开发 · AI Agent 探索者',

@@ -3,6 +3,8 @@ import { computed, ref } from 'vue'
 import { withBase } from 'vitepress'
 import { toolAgents, toolModels, type ModelGroup } from '../data/tools'
 
+const toolImageBase = 'https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-tools-'
+
 type ModelFilter = 'all' | ModelGroup
 
 const filters: { id: ModelFilter; label: string }[] = [
@@ -32,9 +34,9 @@ const agentIcons = toolAgents.map((agent) => agent.icon)
       <div class="masthead-index">
         <span>{{ toolModels.length }} 组模型 · {{ toolAgents.length }} 个 Agent 与开发工具</span>
         <div class="brand-strip" aria-hidden="true">
-          <img v-for="icon in modelIcons" :key="icon" :src="withBase(`/tools/${icon}.svg`)" alt="" width="18" height="18" :class="{ monochrome: icon === 'openai' }" />
+          <img v-for="icon in modelIcons" :key="icon" :src="`${toolImageBase}${icon}.svg`" alt="" width="18" height="18" :class="{ monochrome: icon === 'openai' }" />
           <span class="brand-divider" />
-          <img v-for="icon in agentIcons" :key="icon" :src="withBase(`/tools/${icon}.svg`)" alt="" width="18" height="18" />
+          <img v-for="icon in agentIcons" :key="icon" :src="`${toolImageBase}${icon}.svg`" alt="" width="18" height="18" />
         </div>
       </div>
     </header>
@@ -66,7 +68,7 @@ const agentIcons = toolAgents.map((agent) => agent.icon)
         >
           <div class="model-heading">
             <div class="brand">
-              <img v-for="icon in model.icons" :key="icon" :src="withBase(`/tools/${icon}.svg`)" alt="" width="24" height="24" :class="{ monochrome: icon === 'openai' }" />
+              <img v-for="icon in model.icons" :key="icon" :src="`${toolImageBase}${icon}.svg`" alt="" width="24" height="24" :class="{ monochrome: icon === 'openai' }" />
               <div>
                 <h3>{{ model.name }}</h3>
                 <p class="vendor">{{ model.vendor }}</p>
@@ -75,8 +77,8 @@ const agentIcons = toolAgents.map((agent) => agent.icon)
             <span class="role">{{ model.role }}</span>
           </div>
           <div v-if="model.art" class="model-art" :class="{ emblem: model.art === 'codex-color' }">
-            <img v-if="model.art === 'codex-color'" :src="withBase('/tools/codex-color.svg')" alt="" width="100" height="100" />
-            <img v-else :src="withBase(`/tools/${model.art}.webp`)" alt="" width="140" height="140" loading="lazy" decoding="async" />
+            <img v-if="model.art === 'codex-color'" :src="`${toolImageBase}codex-color.svg`" alt="" width="100" height="100" />
+            <img v-else :src="`${toolImageBase}${model.art}.webp`" alt="" width="140" height="140" loading="lazy" decoding="async" />
           </div>
           <p class="model-summary">{{ model.summary }}</p>
           <blockquote class="model-note">{{ model.note }}</blockquote>
@@ -96,7 +98,7 @@ const agentIcons = toolAgents.map((agent) => agent.icon)
       </div>
       <ul class="agent-list">
         <li v-for="agent in toolAgents" :key="agent.name" class="agent">
-          <img class="agent-icon" :src="withBase(`/tools/${agent.icon}.svg`)" alt="" width="40" height="40" loading="lazy" />
+          <img class="agent-icon" :src="`${toolImageBase}${agent.icon}.svg`" alt="" width="40" height="40" loading="lazy" />
           <div class="agent-content">
             <div class="agent-heading">
               <h3>{{ agent.name }}</h3>
@@ -106,7 +108,7 @@ const agentIcons = toolAgents.map((agent) => agent.icon)
           </div>
           <div class="agent-pairing">
             <div class="brand">
-              <img v-for="icon in agent.pairingIcons" :key="icon" :src="withBase(`/tools/${icon}.svg`)" alt="" width="16" height="16" :class="{ monochrome: icon === 'openai' }" loading="lazy" />
+              <img v-for="icon in agent.pairingIcons" :key="icon" :src="`${toolImageBase}${icon}.svg`" alt="" width="16" height="16" :class="{ monochrome: icon === 'openai' }" loading="lazy" />
               <span>{{ agent.pairing }}</span>
             </div>
             <p>{{ agent.scene }}</p>

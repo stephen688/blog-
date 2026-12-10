@@ -43,7 +43,7 @@ export default defineConfig({
     hostname: SITE_URL + '/'
   },
   head: [
-    ['link', { rel: 'icon', type: 'image/webp', href: '/blog-/avatar.webp' }],
+    ['link', { rel: 'icon', type: 'image/webp', href: 'https://raw.githubusercontent.com/stephen688/blog-images/refs/heads/main/images/blog-v2-avatar.webp' }],
     ['link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }],
     ['link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }],
     [

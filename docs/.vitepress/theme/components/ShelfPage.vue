@@ -1,22 +1,28 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { inBrowser, withBase } from 'vitepress'
 import { SHELF_DATA, type ShelfItem } from '../data/shelf'
 import { useTheme } from '../composables/useTheme'
+import { useReading } from '../composables/useReading'
 
 const CHAPTER_SIZE = 20
 const CHAPTER_NAMES = ['卷一', '卷二', '卷三', '卷四', '卷五']
 const CHAPTER_RANGES = ['01–20', '21–40', '41–60', '61–80', '81–100']
 
 const { copyText, showToast } = useTheme()
+const { hasVisitedList, markVisitedList } = useReading()
 
 const activeType = ref<'book' | 'series'>('book')
 const activeChapter = ref(0)
 const activeSort = ref<'rank' | 'rating' | 'hue'>('rank')
 const activeLayout = ref<'desk' | 'chronicle'>('desk')
 const leadId = ref<string | null>(null)
+const randomSpotlightId = ref<string | null>(null)
 const modalId = ref<string | null>(null)
+const modalRef = ref<HTMLElement | null>(null)
 const likedMap = ref<Record<string, boolean>>({})
+const skipReveal = ref(false)
+let lastFocusedEl: HTMLElement | null = null
 
 const bookCount = computed(() => SHELF_DATA.filter((d) => d.type === 'book').length)
 const seriesCount = computed(() => SHELF_DATA.filter((d) => d.type === 'series').length)
@@ -70,12 +76,14 @@ function switchType(t: 'book' | 'series') {
   activeType.value = t
   activeChapter.value = 0
   leadId.value = null
+  randomSpotlightId.value = null
 }
 
 function switchChapter(c: number) {
   if (c < 0 || c >= CHAPTER_NAMES.length) return
   activeChapter.value = c
   leadId.value = null
+  randomSpotlightId.value = null
   if (inBrowser) {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
@@ -83,11 +91,27 @@ function switchChapter(c: number) {
 }
 
 function openModal(item: ShelfItem) {
+  if (inBrowser) {
+    lastFocusedEl = document.activeElement as HTMLElement | null
+  }
+  randomSpotlightId.value = null
   modalId.value = item.id
+  nextTick(() => {
+    const focusTarget =
+      modalRef.value?.querySelector<HTMLElement>('[data-modal-close]') ||
+      modalRef.value?.querySelector<HTMLElement>('button, a, [tabindex="0"]')
+    focusTarget?.focus()
+  })
 }
 
 function closeModal() {
   modalId.value = null
+  nextTick(() => {
+    if (lastFocusedEl && lastFocusedEl.isConnected) {
+      lastFocusedEl.focus()
+    }
+    lastFocusedEl = null
+  })
 }
 
 function stepModal(delta: number) {
@@ -101,10 +125,21 @@ function pickRandom() {
   if (!pool.length) return
   const idx = Math.floor(Math.random() * pool.length)
   const item = pool[idx]
-  activeChapter.value = Math.floor(idx / CHAPTER_SIZE)
+  const targetChapter = Math.floor(idx / CHAPTER_SIZE)
+  activeChapter.value = targetChapter
   leadId.value = item.id
-  modalId.value = item.id
-  showToast(`随机翻到：${item.title}`)
+  randomSpotlightId.value = item.id
+  showToast(`随机停在：${item.title}（${CHAPTER_NAMES[targetChapter]}）· 点击封面进入手帐`)
+  if (inBrowser) {
+    nextTick(() => {
+      const targetEl = document.querySelector<HTMLElement>(`[data-shelf-id="${item.id}"]`)
+      if (targetEl) {
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        targetEl.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' })
+        targetEl.focus({ preventScroll: true })
+      }
+    })
+  }
 }
 
 function pad2(n: number) {
@@ -117,6 +152,23 @@ function onKeydown(e: KeyboardEvent) {
   if (['INPUT', 'TEXTAREA'].includes(tag)) return
 
   if (modalId.value) {
+    if (e.key === 'Tab' && modalRef.value) {
+      const focusables = Array.from(
+        modalRef.value.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')
+      )
+      if (focusables.length) {
+        const first = focusables[0]
+        const last = focusables[focusables.length - 1]
+        if (e.shiftKey && (document.activeElement === first || !modalRef.value.contains(document.activeElement))) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && (document.activeElement === last || !modalRef.value.contains(document.activeElement))) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
+      return
+    }
     if (e.key === 'Escape') {
       e.preventDefault()
       closeModal()
@@ -148,6 +200,11 @@ watch(modalId, (val) => {
 
 onMounted(() => {
   loadLikes()
+  if (hasVisitedList('shelf')) {
+    skipReveal.value = true
+  } else {
+    markVisitedList('shelf')
+  }
   window.addEventListener('keydown', onKeydown)
 })
 
@@ -335,10 +392,15 @@ onUnmounted(() => {
             :key="item.id"
             type="button"
             class="jewel-item"
-            :class="{ 'is-selected': focusedLead.id === item.id }"
+            :class="{
+              'is-selected': focusedLead.id === item.id,
+              'is-random-picked': randomSpotlightId === item.id
+            }"
+            :data-shelf-id="item.id"
             :style="{ '--wash-rgb': item.washRgb }"
             @click="openModal(item)"
           >
+            <span v-if="randomSpotlightId === item.id" class="random-pill">随机停驻 · 点此翻阅</span>
             <span class="jewel-wash" aria-hidden="true" />
             <div class="jewel-object">
               <div v-if="item.type === 'book'" class="y-book">
@@ -372,12 +434,14 @@ onUnmounted(() => {
     </section>
 
     <!-- VIEW B: YOHAKU CHRONICLE STREAM (720px Narrow Literary Column) -->
-    <section v-else class="yohaku-stage" aria-live="polite">
+    <section v-else class="yohaku-stage" :class="{ 'is-revisit': skipReveal }" aria-live="polite">
       <div class="chronicle-wrap">
         <article
           v-for="item in chapterItems"
           :key="item.id"
           class="chronicle-row"
+          :class="{ 'is-random-picked': randomSpotlightId === item.id }"
+          :data-shelf-id="item.id"
           :style="{ '--wash-rgb': item.washRgb }"
         >
           <div class="ch-cover" role="button" tabindex="0" @click="openModal(item)" @keydown.enter="openModal(item)">
@@ -436,7 +500,7 @@ onUnmounted(() => {
 
   <!-- YOHAKU DETAIL MODAL (Desktop Centered Modal / Mobile Bottom Sheet) -->
   <div v-if="modalItem" class="modal-backdrop is-open" @click.self="closeModal">
-    <div class="yohaku-modal" role="dialog" aria-modal="true" aria-label="作品手帐详情" :style="{ '--modal-wash': modalItem.washRgb }">
+    <div ref="modalRef" class="yohaku-modal" role="dialog" aria-modal="true" aria-label="作品手帐详情" :style="{ '--modal-wash': modalItem.washRgb }">
       <div class="modal-wash" aria-hidden="true" />
       <div class="modal-bar">
         <div class="modal-nav-pair">
@@ -444,7 +508,7 @@ onUnmounted(() => {
           <button type="button" class="modal-text-btn" title="下一册 (→)" @click="stepModal(1)">下一册 →</button>
           <span class="modal-pos">{{ pad2(modalIndex + 1) }} / {{ sortedList.length }}</span>
         </div>
-        <button type="button" class="modal-text-btn" title="关闭 (ESC)" @click="closeModal">关闭</button>
+        <button type="button" class="modal-text-btn" data-modal-close title="关闭 (ESC)" @click="closeModal">关闭</button>
       </div>
 
       <div class="modal-body">
@@ -605,6 +669,7 @@ onUnmounted(() => {
 .random-link:hover { color: var(--accent); }
 
 .yohaku-stage { padding-top: 44px; animation: gentleReveal 240ms var(--ease-out); }
+.yohaku-stage.is-revisit { animation: none; }
 @keyframes gentleReveal {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
@@ -676,6 +741,30 @@ onUnmounted(() => {
 
 .y-book { position: relative; width: 92%; aspect-ratio: 1 / 1.42; transform: rotateY(-5deg); transform-origin: left center; transition: transform 240ms var(--ease-out); }
 .jewel-item:hover .y-book, .lead-cover-wrap:hover .y-book { transform: rotateY(-12deg) translateY(-4px); }
+.jewel-item.is-random-picked .y-book { transform: rotateY(-14deg) translateY(-8px); }
+.jewel-item.is-random-picked .y-book-front { box-shadow: 0 0 0 1.5px var(--accent), var(--shadow-float); }
+.jewel-item.is-random-picked .y-poster { transform: translateY(-8px); box-shadow: 0 0 0 1.5px var(--accent), var(--shadow-float); }
+.jewel-item:active .y-book { transform: rotateY(-8deg) translateY(1px) scale(0.985); }
+.jewel-item:active .y-poster { transform: translateY(1px) scale(0.985); }
+.random-pill {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line-accent);
+  background: var(--bg-surface);
+  color: var(--accent);
+  font-size: 0.7rem;
+  white-space: nowrap;
+  box-shadow: var(--shadow-whisper);
+}
+.chronicle-row.is-random-picked {
+  border-left: 2px solid var(--accent);
+  background: var(--accent-soft);
+}
 .y-book-front {
   position: relative; z-index: 2; width: 100%; height: 100%;
   border-radius: 2px 5px 5px 2px; overflow: hidden; background: var(--bg-surface);

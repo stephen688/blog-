@@ -4,12 +4,15 @@ import { withBase } from 'vitepress'
 import { data as allPosts } from '../data/posts.data'
 import { CATEGORY_LABELS, SITE_DATA } from '../data/site'
 import { useTheme } from '../composables/useTheme'
+import HeroStarConstellation from './HeroStarConstellation.vue'
 
 const { copyText, openCmdPalette, toggleTheme } = useTheme()
 
-/* Hero cycling keyword pill */
+/* Hero cycling keyword pill + interactive Tech Constellation */
 const tokenIdx = ref(0)
 const tokenDisplay = ref(SITE_DATA.heroTokens[0])
+const activeHeroToken = computed(() => SITE_DATA.heroTokens[tokenIdx.value] || SITE_DATA.heroTokens[0])
+const constellationOpen = ref(false)
 const isTypingToken = ref(false)
 let tokenTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -19,6 +22,7 @@ function cycleHeroToken() {
   const nextIdx = (tokenIdx.value + 1) % SITE_DATA.heroTokens.length
   const target = SITE_DATA.heroTokens[nextIdx]
   tokenIdx.value = nextIdx
+  constellationOpen.value = true
   if (reduced) {
     tokenDisplay.value = target
     return
@@ -67,6 +71,7 @@ function updateHeroParallax() {
 }
 
 /* Real posts derived from Markdown Frontmatter */
+const latestPost = computed(() => allPosts[0] || null)
 const leadPost = computed(() => allPosts.find((p) => p.pinned) || allPosts[0] || null)
 const recentPosts = computed(() => {
   const leadSlug = leadPost.value?.slug
@@ -85,6 +90,30 @@ function onWorkMouseMove(e: MouseEvent) {
   const rect = el.getBoundingClientRect()
   el.style.setProperty('--mx', `${(e.clientX - rect.left).toFixed(1)}px`)
   el.style.setProperty('--my', `${(e.clientY - rect.top).toFixed(1)}px`)
+}
+
+/* Magnetic pull for Hero shortcut buttons (keeps outer hit target fixed) */
+function onMagMove(e: PointerEvent) {
+  if (e.pointerType !== 'mouse') return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const el = e.currentTarget as HTMLElement | null
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  const dx = e.clientX - (rect.left + rect.width / 2)
+  const dy = e.clientY - (rect.top + rect.height / 2)
+  const tx = Math.max(-4.5, Math.min(4.5, dx * 0.28))
+  const ty = Math.max(-4.5, Math.min(4.5, dy * 0.28))
+  el.style.setProperty('--mag-x', `${tx.toFixed(2)}px`)
+  el.style.setProperty('--mag-y', `${ty.toFixed(2)}px`)
+  el.classList.add('is-magnet')
+}
+
+function onMagLeave(e: PointerEvent) {
+  const el = e.currentTarget as HTMLElement | null
+  if (!el) return
+  el.style.setProperty('--mag-x', '0px')
+  el.style.setProperty('--mag-y', '0px')
+  el.classList.remove('is-magnet')
 }
 
 /* Geek console: profile.ts typing + interactive terminal */
@@ -227,6 +256,12 @@ onUnmounted(() => {
   <main id="top" ref="rootRef" class="home-main">
     <!-- SCREEN 1: Quiet Borderless Hero -->
     <section class="hero-screen">
+      <HeroStarConstellation
+        :active-token="activeHeroToken"
+        :constellation-open="constellationOpen"
+        @close-constellation="constellationOpen = false"
+      />
+
       <div class="hero-top-cluster" :style="heroTopStyle">
         <img :src="withBase(SITE_DATA.avatar)" alt="steve0v0 头像" class="hero-avatar" />
 
@@ -249,9 +284,12 @@ onUnmounted(() => {
 
       <div class="hero-bottom-cluster" :style="heroBottomStyle">
         <p class="hero-motto">{{ SITE_DATA.motto }}</p>
-        <div class="hero-stats">
-          {{ allPosts.length }} 篇文稿 · {{ SITE_DATA.projects.length }} 个项目 · {{ SITE_DATA.location }} · Est. {{ SITE_DATA.estYear }}
-        </div>
+        <a v-if="latestPost" :href="withBase(latestPost.url)" class="hero-latest-entry">
+          <span class="hero-latest-tag">最近写了</span>
+          <span class="hero-latest-sep" aria-hidden="true">·</span>
+          <span class="hero-latest-title">{{ latestPost.title }}</span>
+          <span class="hero-latest-arrow" aria-hidden="true">→</span>
+        </a>
 
         <div class="social-icons" aria-label="快捷入口">
           <a
@@ -261,39 +299,89 @@ onUnmounted(() => {
             class="icon-btn"
             title="GitHub"
             aria-label="GitHub"
+            @pointermove="onMagMove"
+            @pointerleave="onMagLeave"
           >
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
-              <path d="M9 18c-4.51 2-5-2-7-2" />
-            </svg>
+            <span class="icon-mag">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+                <path d="M9 18c-4.51 2-5-2-7-2" />
+              </svg>
+            </span>
           </a>
-          <button type="button" class="icon-btn" title="复制邮箱" aria-label="复制邮箱" @click="copyText(SITE_DATA.email)">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <rect width="20" height="16" x="2" y="4" rx="2" />
-              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-            </svg>
+          <button
+            type="button"
+            class="icon-btn"
+            title="复制邮箱"
+            aria-label="复制邮箱"
+            @pointermove="onMagMove"
+            @pointerleave="onMagLeave"
+            @click="copyText(SITE_DATA.email)"
+          >
+            <span class="icon-mag">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="20" height="16" x="2" y="4" rx="2" />
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+              </svg>
+            </span>
           </button>
           <button
             type="button"
             class="icon-btn"
             title="复制公众号 CodeInLife"
             aria-label="复制公众号"
+            @pointermove="onMagMove"
+            @pointerleave="onMagLeave"
             @click="copyText(SITE_DATA.wechatOfficial, `已复制公众号：${SITE_DATA.wechatOfficial}`)"
           >
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-            </svg>
+            <span class="icon-mag">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+            </span>
           </button>
-          <a :href="withBase('/posts/')" class="icon-btn" title="文稿目录" aria-label="文稿目录">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
-            </svg>
+          <a
+            :href="withBase('/posts/')"
+            class="icon-btn"
+            title="文稿目录"
+            aria-label="文稿目录"
+            @pointermove="onMagMove"
+            @pointerleave="onMagLeave"
+          >
+            <span class="icon-mag">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+              </svg>
+            </span>
           </a>
-          <button type="button" class="icon-btn" title="命令面板 ⌘K" aria-label="命令面板" @click="openCmdPalette">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="4 17 10 11 4 5" />
-              <line x1="12" x2="20" y1="19" y2="19" />
-            </svg>
+          <button
+            type="button"
+            class="icon-btn"
+            title="命令面板 ⌘K"
+            aria-label="命令面板"
+            @pointermove="onMagMove"
+            @pointerleave="onMagLeave"
+            @click="openCmdPalette"
+          >
+            <span class="icon-mag">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="4 17 10 11 4 5" />
+                <line x1="12" x2="20" y1="19" y2="19" />
+              </svg>
+            </span>
+          </button>
+        </div>
+
+        <div class="hero-sky-cue">
+          <span>划过吸星 · 长按聚星涟漪</span>
+          <span aria-hidden="true">·</span>
+          <button
+            type="button"
+            class="sky-const-toggle"
+            :class="{ 'is-on': constellationOpen }"
+            @click="constellationOpen = !constellationOpen"
+          >
+            ✦ {{ constellationOpen ? '散回星空' : '展开技术星图' }}
           </button>
         </div>
       </div>
@@ -551,6 +639,7 @@ onUnmounted(() => {
 
 /* SCREEN 1: Quiet Borderless Hero */
 .hero-screen {
+  position: relative;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
@@ -561,6 +650,8 @@ onUnmounted(() => {
 }
 
 .hero-top-cluster {
+  position: relative;
+  z-index: 3;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -690,6 +781,8 @@ onUnmounted(() => {
 }
 
 .hero-bottom-cluster {
+  position: relative;
+  z-index: 3;
   margin-top: clamp(72px, 12vh, 118px);
   display: flex;
   flex-direction: column;
@@ -702,13 +795,51 @@ onUnmounted(() => {
   font-size: 0.94rem;
   color: var(--text-muted);
 }
-.hero-stats {
-  font-size: 0.84rem;
-  color: var(--text-muted);
-  opacity: 0.82;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
+.hero-latest-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(100%, 540px);
+  padding: 6px 14px;
   margin-bottom: 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-soft);
+  background: var(--bg-surface);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  transition: border-color 180ms var(--ease-out), color 180ms var(--ease-out), background-color 180ms var(--ease-out), transform 140ms var(--ease-out);
+}
+.hero-latest-entry:hover {
+  border-color: var(--line-accent);
+  color: var(--text);
+}
+.hero-latest-entry:active {
+  transform: scale(0.985);
+}
+.hero-latest-tag {
+  color: var(--accent);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+.hero-latest-sep {
+  color: var(--text-muted);
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+.hero-latest-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hero-latest-arrow {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: transform 180ms var(--ease-out), color 180ms var(--ease-out);
+}
+.hero-latest-entry:hover .hero-latest-arrow {
+  color: var(--accent);
+  transform: translateX(3px);
 }
 .social-icons {
   display: flex;
@@ -717,20 +848,55 @@ onUnmounted(() => {
   gap: 20px;
 }
 .icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  transition: color 180ms var(--ease-out);
+}
+.icon-mag {
   width: 32px;
   height: 32px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-muted);
-  transition: color 180ms var(--ease-out), background-color 180ms var(--ease-out), transform 180ms var(--ease-out);
+  pointer-events: none;
+  transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0);
+  transition: background-color 180ms var(--ease-out), transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.icon-btn.is-magnet .icon-mag {
+  transition: background-color 180ms var(--ease-out), transform 80ms linear;
 }
 .icon-btn:hover {
   color: var(--accent);
-  background: var(--accent-soft);
-  transform: translateY(-1px);
 }
+.icon-btn:hover .icon-mag {
+  background: var(--accent-soft);
+}
+.icon-btn:active .icon-mag {
+  transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0) scale(0.92);
+}
+.hero-sky-cue {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+.sky-const-toggle {
+  color: var(--accent);
+  font-size: 0.76rem;
+  transition: opacity 150ms var(--ease-out);
+}
+.sky-const-toggle:hover { opacity: 0.78; }
 
 /* SECTION BASE */
 .section {

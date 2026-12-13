@@ -4,13 +4,6 @@ import { inBrowser, withBase } from 'vitepress'
 import { SITE_DATA } from '../data/site'
 import { useTheme } from '../composables/useTheme'
 
-interface BlueprintLayer {
-  code: string
-  label: string
-  pills: string[]
-  core?: boolean
-}
-
 interface ProjectShowcase {
   num: string
   kind: string
@@ -22,19 +15,88 @@ interface ProjectShowcase {
   tags: string[]
   githubUrl: string
   repoLabel: string
-  badge: string
   cloneCmd: string
   articlePath?: string
   articleLabel?: string
-  layers: BlueprintLayer[]
   footLeft: string
   footRight: string
-  reversed?: boolean
 }
 
 const { copyText } = useTheme()
 const rootRef = ref<HTMLElement | null>(null)
 let io: IntersectionObserver | null = null
+
+/* Preset Bilibili video demo for Wenxue Agent architecture */
+interface AgentDemoStep {
+  code: string
+  stage: string
+  summary: string
+  output: string
+}
+
+const WENXUE_DEMO_SOURCE = 'B 站视频《Transformer 核心机制 30 分钟精讲》'
+const WENXUE_DEMO_STEPS: AgentDemoStep[] = [
+  {
+    code: '01',
+    stage: '字幕与关键帧提取',
+    summary: '解析视频流 → 对齐时间轴字幕并抓取板书公式帧',
+    output: '提取 42 段时间戳字幕 + 11 张关键帧（08:14 Self-Attention 矩阵推导图）'
+  },
+  {
+    code: '02',
+    stage: '多源 RAG 语义检索',
+    summary: '跨视频字幕与课程资料检索相关知识点与定义',
+    output: '命中 3 段核心讲解 + 关联论文《Attention Is All You Need》§3.2 缩放点积说明'
+  },
+  {
+    code: '03',
+    stage: '笔记生成与苏格拉底自测',
+    summary: '结构化沉淀学习笔记并生成追问式自测题',
+    output: '输出结构化笔记 1 份 + 追问自测：「为什么缩放因子取 √d_k 而不是直接除以 d_k？」'
+  }
+]
+
+const demoStep = ref<number>(-1)
+const demoRunning = ref(false)
+let demoTimer: ReturnType<typeof setTimeout> | null = null
+
+function stopAgentDemo() {
+  if (demoTimer) {
+    clearTimeout(demoTimer)
+    demoTimer = null
+  }
+  demoRunning.value = false
+}
+
+function selectAgentDemoStep(stepIdx: number) {
+  stopAgentDemo()
+  demoStep.value = stepIdx
+}
+
+function runAgentDemo() {
+  if (demoRunning.value) {
+    stopAgentDemo()
+    return
+  }
+  stopAgentDemo()
+  const reduced = inBrowser && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  demoStep.value = 0
+  if (reduced) return
+
+  demoRunning.value = true
+  const advance = (next: number) => {
+    demoTimer = setTimeout(() => {
+      if (next >= WENXUE_DEMO_STEPS.length) {
+        demoRunning.value = false
+        demoTimer = null
+        return
+      }
+      demoStep.value = next
+      advance(next + 1)
+    }, 1350)
+  }
+  advance(1)
+}
 
 const PROJECTS: ProjectShowcase[] = [
   {
@@ -52,13 +114,7 @@ const PROJECTS: ProjectShowcase[] = [
     tags: ['FastAPI', 'Vue 3', 'RAG', 'AI Agent'],
     githubUrl: 'https://github.com/stephen688/wenxue_agent',
     repoLabel: 'stephen688 / wenxue_agent',
-    badge: 'RAG Pipeline',
     cloneCmd: 'git clone https://github.com/stephen688/wenxue_agent.git',
-    layers: [
-      { code: '01', label: 'INPUT · 多源输入', pills: ['B 站视频解析', '字幕转写', '关键帧识别'] },
-      { code: '02', label: 'ENGINE · 检索引擎', pills: ['FastAPI 编排', '多源 RAG 检索', '上下文记忆'], core: true },
-      { code: '03', label: 'LOOP · 学习闭环', pills: ['智能笔记', '苏格拉底对话', '自定义出题'] }
-    ],
     footLeft: 'FastAPI · Vue 3',
     footRight: 'Open Source'
   },
@@ -77,18 +133,11 @@ const PROJECTS: ProjectShowcase[] = [
     tags: ['Spring Boot', 'Vue 3', '微信小程序', 'Spring AI'],
     githubUrl: 'https://github.com/stephen688/QuantaCommunity',
     repoLabel: 'stephen688 / QuantaCommunity',
-    badge: 'Full-Stack',
     cloneCmd: 'git clone https://github.com/stephen688/QuantaCommunity.git',
     articlePath: '/posts/vibe-coding-first-fullstack',
     articleLabel: '开发复盘 →',
-    layers: [
-      { code: '01', label: 'CLIENTS · 多端入口', pills: ['微信小程序', 'Vue 3 管理后台', '个人主页'] },
-      { code: '02', label: 'BACKEND · Java 服务', pills: ['Spring Boot API', 'Spring AI 搜索', '实时消息'], core: true },
-      { code: '03', label: 'DOMAIN · 社区核心', pills: ['内容发布流', '校友联络', '权限审核'] }
-    ],
     footLeft: 'Spring Boot · MiniProgram',
-    footRight: '2026.04',
-    reversed: true
+    footRight: '2026.04'
   },
   {
     num: '03',
@@ -105,27 +154,13 @@ const PROJECTS: ProjectShowcase[] = [
     tags: ['Node.js', 'MCP Skill', 'JSON', 'Agent'],
     githubUrl: 'https://github.com/stephen688/GDUFS_skill',
     repoLabel: 'stephen688 / GDUFS_skill',
-    badge: '7 Tools · Local',
     cloneCmd: 'git clone https://github.com/stephen688/GDUFS_skill.git',
     articlePath: '/posts/ai-skill-deep-dive',
     articleLabel: '相关文章 →',
-    layers: [
-      { code: '01', label: 'SPEC · Skill 协议', pills: ['SKILL.md 指令', 'Agent 自动触发'] },
-      { code: '02', label: 'TOOLS · 7 个本地工具', pills: ['校区查询', '专业检索', '招生数据', '校园生活'], core: true },
-      { code: '03', label: 'STORE · 零依赖存储', pills: ['本地 JSON 知识库', '无需后端服务'] }
-    ],
     footLeft: 'Node.js · Local JSON',
     footRight: 'Zero Server'
   }
 ]
-
-function onSpotMove(e: MouseEvent) {
-  const card = e.currentTarget as HTMLElement | null
-  if (!card) return
-  const rect = card.getBoundingClientRect()
-  card.style.setProperty('--mx', `${e.clientX - rect.left}px`)
-  card.style.setProperty('--my', `${e.clientY - rect.top}px`)
-}
 
 onMounted(() => {
   if (!inBrowser || !rootRef.value) return
@@ -152,6 +187,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   io?.disconnect()
+  stopAgentDemo()
 })
 </script>
 
@@ -170,17 +206,24 @@ onUnmounted(() => {
         v-for="(proj, idx) in PROJECTS"
         :key="proj.num"
         class="project-spread reveal"
-        :class="{ 'is-reversed': proj.reversed, 'is-in': idx === 0 }"
+        :class="{ 'is-in': idx === 0 }"
       >
+        <div class="project-rail">
+          <div class="proj-num-lg num">{{ proj.num }}</div>
+          <div class="proj-repo-label">{{ proj.repoLabel }}</div>
+          <div class="proj-status">
+            <span class="status-dot" aria-hidden="true" />
+            <span>{{ proj.status }}</span>
+          </div>
+          <div class="proj-rail-meta">
+            <span>{{ proj.footLeft }}</span>
+            <span>{{ proj.footRight }}</span>
+          </div>
+        </div>
+
         <div class="project-info">
           <div class="project-eyebrow">
-            <span class="proj-num">{{ proj.num }}</span>
-            <span class="proj-sep" aria-hidden="true" />
             <span class="proj-kind">{{ proj.kind }}</span>
-            <span class="proj-status">
-              <span class="status-dot" aria-hidden="true" />
-              <span>{{ proj.status }}</span>
-            </span>
           </div>
 
           <h2 class="project-name">{{ proj.name }}</h2>
@@ -204,6 +247,15 @@ onUnmounted(() => {
               <span>{{ proj.articleLabel }}</span>
             </a>
             <button
+              v-if="proj.num === '01'"
+              type="button"
+              class="btn-subtle"
+              :class="{ 'is-demo-on': demoRunning || demoStep >= 0 }"
+              @click="runAgentDemo"
+            >
+              {{ demoRunning ? '停止演示' : demoStep >= 0 ? '重放样例' : '▶ 试跑样例' }}
+            </button>
+            <button
               type="button"
               class="btn-subtle btn-mono"
               @click="copyText(proj.cloneCmd, '已复制克隆命令')"
@@ -211,34 +263,28 @@ onUnmounted(() => {
               $ git clone
             </button>
           </div>
+
+          <!-- Lightweight inline text walkthrough for Wenxue Agent (no box-in-box card) -->
+          <div v-if="proj.num === '01' && demoStep >= 0" class="agent-demo-inline" role="status" aria-live="polite">
+            <div class="agent-demo-head">
+              <span class="agent-demo-source">预置输入：{{ WENXUE_DEMO_SOURCE }}</span>
+              <button type="button" class="agent-demo-close" @click="selectAgentDemoStep(-1)">收起</button>
+            </div>
+            <div class="agent-demo-steps" role="tablist" aria-label="样例流水线步骤">
+              <button
+                v-for="(st, si) in WENXUE_DEMO_STEPS"
+                :key="st.code"
+                type="button"
+                class="agent-step-tab"
+                :class="{ 'is-active': demoStep === si, 'is-done': demoStep > si }"
+                @click="selectAgentDemoStep(si)"
+              >
+                <span>{{ st.code }} · {{ st.stage }}</span>
+              </button>
+            </div>
+            <p class="agent-demo-output">{{ WENXUE_DEMO_STEPS[demoStep].output }}</p>
+          </div>
         </div>
-
-        <aside class="blueprint-card spot-card" :aria-label="`${proj.name} 模块结构`" @mousemove="onSpotMove">
-          <div class="bp-head">
-            <span class="bp-repo">{{ proj.repoLabel }}</span>
-            <span class="bp-badge">{{ proj.badge }}</span>
-          </div>
-
-          <div class="bp-flow">
-            <template v-for="(layer, li) in proj.layers" :key="layer.code">
-              <div class="bp-layer" :class="{ 'is-core': layer.core }">
-                <div class="bp-layer-label">
-                  <span>{{ layer.label }}</span>
-                  <span>{{ layer.code }}</span>
-                </div>
-                <div class="bp-pills">
-                  <span v-for="pill in layer.pills" :key="pill" class="bp-pill">{{ pill }}</span>
-                </div>
-              </div>
-              <div v-if="li < proj.layers.length - 1" class="bp-connector" aria-hidden="true">↓</div>
-            </template>
-          </div>
-
-          <div class="bp-foot">
-            <span>{{ proj.footLeft }}</span>
-            <span>{{ proj.footRight }}</span>
-          </div>
-        </aside>
       </article>
     </div>
 
@@ -317,41 +363,122 @@ onUnmounted(() => {
 .projects-list {
   display: flex;
   flex-direction: column;
-  gap: 64px;
+  gap: 56px;
 }
 .project-spread {
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.96fr);
-  gap: 48px;
-  align-items: center;
-  padding-bottom: 64px;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 44px;
+  align-items: start;
+  padding-bottom: 56px;
   border-bottom: 1px solid var(--line-soft);
 }
 .project-spread:last-child { padding-bottom: 12px; border-bottom: none; }
-.project-spread.is-reversed { grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.12fr); }
-.project-spread.is-reversed .project-info { order: 2; }
-.project-spread.is-reversed .blueprint-card { order: 1; }
+
+.project-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
+.proj-num-lg {
+  font-family: var(--font-serif);
+  font-size: 2.1rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--accent);
+  letter-spacing: -0.02em;
+}
+.proj-repo-label {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  word-break: break-word;
+}
+.proj-rail-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
 
 .project-eyebrow {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
   font-family: var(--font-mono);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
 }
-.proj-num { color: var(--accent); letter-spacing: 0.1em; }
-.proj-sep { width: 18px; height: 1px; background: var(--line); }
-.proj-kind { color: var(--text-muted); letter-spacing: 0.04em; }
+.proj-kind { color: var(--text-muted); letter-spacing: 0.05em; }
 .proj-status {
-  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
 }
 .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+.btn-subtle.is-demo-on {
+  color: var(--accent);
+  border-color: var(--line-accent);
+}
+.agent-demo-inline {
+  margin-top: 20px;
+  padding: 14px 0 6px 18px;
+  border-left: 2px solid var(--accent);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.agent-demo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.agent-demo-source {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.agent-demo-close {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  transition: color 140ms var(--ease-out);
+}
+.agent-demo-close:hover { color: var(--accent); }
+.agent-demo-steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.agent-step-tab {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  padding-bottom: 3px;
+  border-bottom: 1px solid transparent;
+  transition: color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+.agent-step-tab:hover { color: var(--text-secondary); }
+.agent-step-tab.is-done { color: var(--text-secondary); }
+.agent-step-tab.is-active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.agent-demo-output {
+  font-size: 0.88rem;
+  line-height: 1.72;
+  color: var(--text-prose);
+}
 
 .project-name {
   font-family: var(--font-serif);
@@ -483,6 +610,45 @@ onUnmounted(() => {
   color: var(--text-muted);
 }
 .bp-repo { color: var(--text-secondary); }
+.bp-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.bp-demo-btn {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line-accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  transition: opacity 160ms var(--ease-out), transform 140ms var(--ease-out);
+}
+.bp-demo-btn:hover { opacity: 0.84; }
+.bp-demo-btn:active { transform: scale(0.96); }
+.bp-demo-source {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px dashed var(--line);
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+.bp-demo-tag {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.bp-demo-input {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .bp-badge {
   padding: 2px 8px;
   border-radius: 999px;
@@ -497,7 +663,15 @@ onUnmounted(() => {
   border-radius: 10px;
   background: var(--bg);
   padding: 12px 14px;
-  transition: border-color 220ms var(--ease-out);
+  transition: border-color 220ms var(--ease-out), background-color 220ms var(--ease-out);
+}
+.bp-layer.is-interactive { cursor: pointer; }
+.bp-layer.is-demo-active {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+.bp-layer.is-demo-done {
+  border-color: var(--line-accent);
 }
 .project-spread:hover .bp-layer.is-core { border-color: var(--line-accent); }
 .bp-layer-label {
@@ -511,7 +685,8 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
 }
-.bp-layer.is-core .bp-layer-label { color: var(--accent); }
+.bp-layer.is-core .bp-layer-label,
+.bp-layer.is-demo-active .bp-layer-label { color: var(--accent); }
 .bp-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .bp-pill {
   font-size: 0.77rem;
@@ -530,6 +705,42 @@ onUnmounted(() => {
   font-family: var(--font-mono);
   font-size: 0.74rem;
   opacity: 0.7;
+  transition: color 200ms var(--ease-out), opacity 200ms var(--ease-out);
+}
+.bp-connector.is-demo-active {
+  color: var(--accent);
+  opacity: 1;
+}
+.bp-demo-out {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line-accent);
+  border-left: 2px solid var(--accent);
+  background: var(--bg);
+}
+.bp-demo-out-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.bp-demo-step-name {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--accent);
+}
+.bp-demo-clear {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  transition: color 140ms var(--ease-out);
+}
+.bp-demo-clear:hover { color: var(--text); }
+.bp-demo-out-text {
+  font-size: 0.82rem;
+  line-height: 1.62;
+  color: var(--text-secondary);
 }
 .bp-foot {
   margin-top: 16px;
@@ -570,26 +781,34 @@ onUnmounted(() => {
 
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
-  .blueprint-card, .btn-primary-link { transition: none !important; }
+  .btn-primary-link { transition: none !important; }
 }
 
 @media (max-width: 900px) {
-  .project-spread,
-  .project-spread.is-reversed {
+  .project-spread {
     grid-template-columns: 1fr;
-    gap: 28px;
+    gap: 18px;
   }
-  .project-spread.is-reversed .project-info,
-  .project-spread.is-reversed .blueprint-card { order: initial; }
+  .project-rail {
+    flex-direction: row;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+  }
+  .proj-rail-meta {
+    flex-direction: row;
+    gap: 12px;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+  }
 }
 
 @media (max-width: 640px) {
   .projects-main { padding: 92px 20px 60px; }
   .masthead { flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 40px; }
-  .projects-list { gap: 48px; }
-  .project-spread { padding-bottom: 48px; }
-  .blueprint-card { padding: 18px 14px; }
-  .bp-pill { font-size: 0.74rem; padding: 2px 7px; }
+  .projects-list { gap: 44px; }
+  .project-spread { padding-bottom: 44px; }
   .btn-primary-link, .btn-subtle { padding: 7px 12px; font-size: 0.8rem; }
 }
 </style>

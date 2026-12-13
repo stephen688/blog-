@@ -1,19 +1,40 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useRoute, withBase } from 'vitepress'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { inBrowser, useRoute, withBase } from 'vitepress'
 import { SITE_DATA } from '../data/site'
 import { useTheme } from '../composables/useTheme'
+import { useReading } from '../composables/useReading'
 
 const route = useRoute()
 const { theme, toggleTheme, openCmdPalette } = useTheme()
+const { articleChrome } = useReading()
 
 const scrolled = ref(false)
 const hidden = ref(false)
+const readingNavOpen = ref(false)
 const progress = ref(0)
 const filamentActive = ref(false)
 const mobileOpen = ref(false)
 
+/* Sliding elastic hand-drawn nav cursor */
+const navListRef = ref<HTMLElement | null>(null)
+const hoveredNav = ref<string | null>(null)
+const cursorX = ref(0)
+const cursorScaleX = ref(1)
+const cursorReady = ref(false)
+let settleTimer: ReturnType<typeof setTimeout> | null = null
 let lastY = 0
+
+const showArticleHandoff = computed(() =>
+  articleChrome.active && articleChrome.revealed && !readingNavOpen.value
+)
+
+const headerHidden = computed(() => hidden.value && !showArticleHandoff.value)
+
+function scrollToTopSmooth() {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+}
 
 const activeNav = computed(() => {
   const p = route.path
@@ -41,11 +62,87 @@ function onScroll() {
 
   if (y > 220 && y > lastY + 8) {
     hidden.value = true
-  } else if (y < lastY - 1) {
+    readingNavOpen.value = false
+  } else if (y < lastY - 4) {
     hidden.value = false
+    if (articleChrome.active && articleChrome.revealed && y < lastY - 12) {
+      readingNavOpen.value = true
+    }
+  }
+  if (!articleChrome.revealed) {
+    readingNavOpen.value = false
   }
   lastY = y
 }
+
+const targetNav = computed(() => hoveredNav.value || activeNav.value)
+
+function updateNavCursor(animate = true) {
+  if (!inBrowser) return
+  const listEl = navListRef.value
+  if (!listEl) return
+  const targetEl = listEl.querySelector<HTMLElement>(`[data-nav-key="${targetNav.value}"]`)
+  if (!targetEl) return
+  const listRect = listEl.getBoundingClientRect()
+  const itemRect = targetEl.getBoundingClientRect()
+  if (!itemRect.width) return
+  const nextX = itemRect.left - listRect.left + itemRect.width / 2
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  if (!cursorReady.value || !animate || reduced) {
+    cursorX.value = nextX
+    cursorScaleX.value = 1
+    cursorReady.value = true
+    return
+  }
+
+  const dist = Math.abs(nextX - cursorX.value)
+  if (dist > 4) {
+    const stretch = 1 + Math.min(dist / 135, 0.58)
+    cursorScaleX.value = stretch
+    if (settleTimer) clearTimeout(settleTimer)
+    settleTimer = setTimeout(() => {
+      cursorScaleX.value = 1
+      settleTimer = null
+    }, 150)
+  }
+  cursorX.value = nextX
+}
+
+function onNavHover(key: string) {
+  hoveredNav.value = key
+}
+
+function onNavLeave() {
+  hoveredNav.value = null
+}
+
+function onResize() {
+  updateNavCursor(false)
+}
+
+watch(targetNav, () => {
+  nextTick(() => updateNavCursor(true))
+})
+
+watch(
+  () => [scrolled.value, showArticleHandoff.value],
+  () => {
+    nextTick(() => {
+      requestAnimationFrame(() => updateNavCursor(false))
+    })
+  }
+)
+
+watch(
+  () => route.path,
+  () => {
+    readingNavOpen.value = false
+    mobileOpen.value = false
+    hoveredNav.value = null
+    nextTick(() => updateNavCursor(true))
+  }
+)
 
 function closeMobile() {
   mobileOpen.value = false
@@ -54,11 +151,17 @@ function closeMobile() {
 onMounted(() => {
   lastY = window.scrollY
   onScroll()
+  nextTick(() => {
+    requestAnimationFrame(() => updateNavCursor(false))
+  })
   window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onResize)
 })
 
 onUnmounted(() => {
+  if (settleTimer) clearTimeout(settleTimer)
   window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('resize', onResize)
 })
 </script>
 
@@ -70,70 +173,147 @@ onUnmounted(() => {
     aria-hidden="true"
   />
 
-  <header class="site-header" :class="{ 'is-scrolled': scrolled, 'is-hidden': hidden }">
+  <header
+    class="site-header"
+    :class="{
+      'is-scrolled': scrolled || showArticleHandoff,
+      'is-hidden': headerHidden,
+      'is-article-handoff': showArticleHandoff
+    }"
+  >
     <nav class="nav-bar" aria-label="主导航">
       <a :href="withBase('/')" class="brand-link">
         <img :src="withBase(SITE_DATA.avatar)" alt="" class="brand-avatar" />
         <span>{{ SITE_DATA.name }}</span>
       </a>
 
-      <div class="nav-cluster">
-        <ul class="nav-links">
+      <div v-if="showArticleHandoff" class="nav-cluster article-handoff-pill">
+        <button
+          type="button"
+          class="handoff-title-btn"
+          title="回到文章顶部"
+          @click="scrollToTopSmooth"
+        >
+          <span class="handoff-title">{{ articleChrome.title }}</span>
+          <template v-if="articleChrome.section">
+            <span class="handoff-sep" aria-hidden="true">·</span>
+            <span class="handoff-section">{{ articleChrome.section }}</span>
+          </template>
+        </button>
+
+        <span class="nav-sep" aria-hidden="true" />
+
+        <button
+          type="button"
+          class="handoff-nav-toggle"
+          title="展开站点导航"
+          @click="readingNavOpen = true"
+        >
+          导航
+        </button>
+
+        <button
+          type="button"
+          class="cmd-circle-btn"
+          title="切换深浅外观"
+          aria-label="切换深浅外观"
+          @click="toggleTheme($event)"
+        >
+          <svg
+            v-if="theme === 'light'"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg
+            v-else
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          class="cmd-circle-btn"
+          title="搜索或命令 (⌘K)"
+          aria-label="打开命令面板"
+          @click="openCmdPalette"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+        </button>
+
+        <button type="button" class="mobile-menu-btn" aria-label="打开菜单" @click="mobileOpen = true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+      </div>
+
+      <div v-else class="nav-cluster">
+        <ul ref="navListRef" class="nav-links" @mouseleave="onNavLeave">
           <li>
-            <a :href="withBase('/')" class="nav-link" :class="{ 'is-active': activeNav === 'home' }">
+            <a :href="withBase('/')" data-nav-key="home" class="nav-link" :class="{ 'is-active': activeNav === 'home' }" @mouseenter="onNavHover('home')">
               <span>首页</span>
-              <svg class="active-curve" viewBox="0 0 28 7" fill="none" aria-hidden="true">
-                <path d="M2 4.8C8 1.8 18 1.6 26 4.2" stroke="#cfa25f" stroke-width="1.5" stroke-linecap="round" />
-              </svg>
             </a>
           </li>
           <li>
-            <a :href="withBase('/posts/')" class="nav-link" :class="{ 'is-active': activeNav === 'posts' }">
+            <a :href="withBase('/posts/')" data-nav-key="posts" class="nav-link" :class="{ 'is-active': activeNav === 'posts' }" @mouseenter="onNavHover('posts')">
               <span>文稿</span>
-              <svg class="active-curve" viewBox="0 0 28 7" fill="none" aria-hidden="true">
-                <path d="M2 4.8C8 1.8 18 1.6 26 4.2" stroke="#cfa25f" stroke-width="1.5" stroke-linecap="round" />
-              </svg>
             </a>
           </li>
           <li>
-            <a :href="withBase('/moments/')" class="nav-link" :class="{ 'is-active': activeNav === 'moments' }">
+            <a :href="withBase('/moments/')" data-nav-key="moments" class="nav-link" :class="{ 'is-active': activeNav === 'moments' }" @mouseenter="onNavHover('moments')">
               <span>瞬间</span>
-              <svg class="active-curve" viewBox="0 0 28 7" fill="none" aria-hidden="true">
-                <path d="M2 4.8C8 1.8 18 1.6 26 4.2" stroke="#cfa25f" stroke-width="1.5" stroke-linecap="round" />
-              </svg>
             </a>
           </li>
           <li>
-            <a :href="withBase('/projects/')" class="nav-link" :class="{ 'is-active': activeNav === 'projects' }">
+            <a :href="withBase('/projects/')" data-nav-key="projects" class="nav-link" :class="{ 'is-active': activeNav === 'projects' }" @mouseenter="onNavHover('projects')">
               <span>项目</span>
-              <svg class="active-curve" viewBox="0 0 28 7" fill="none" aria-hidden="true">
-                <path d="M2 4.8C8 1.8 18 1.6 26 4.2" stroke="#cfa25f" stroke-width="1.5" stroke-linecap="round" />
-              </svg>
             </a>
           </li>
           <li>
-            <a :href="withBase('/tools/')" class="nav-link" :class="{ 'is-active': activeNav === 'tools' }" :aria-current="activeNav === 'tools' ? 'page' : undefined">
+            <a :href="withBase('/tools/')" data-nav-key="tools" class="nav-link" :class="{ 'is-active': activeNav === 'tools' }" :aria-current="activeNav === 'tools' ? 'page' : undefined" @mouseenter="onNavHover('tools')">
               <span>工具箱</span>
-              <svg class="active-curve" viewBox="0 0 28 7" fill="none" aria-hidden="true">
-                <path d="M2 4.8C8 1.8 18 1.6 26 4.2" stroke="#cfa25f" stroke-width="1.5" stroke-linecap="round" />
-              </svg>
             </a>
           </li>
           <li>
-            <a :href="withBase('/shelf/')" class="nav-link" :class="{ 'is-active': activeNav === 'shelf' }">
+            <a :href="withBase('/shelf/')" data-nav-key="shelf" class="nav-link" :class="{ 'is-active': activeNav === 'shelf' }" @mouseenter="onNavHover('shelf')">
               <span>书剧志</span>
-              <svg class="active-curve" viewBox="0 0 28 7" fill="none" aria-hidden="true">
-                <path d="M2 4.8C8 1.8 18 1.6 26 4.2" stroke="#cfa25f" stroke-width="1.5" stroke-linecap="round" />
-              </svg>
             </a>
           </li>
           <li>
-            <a :href="withBase('/about/')" class="nav-link" :class="{ 'is-active': activeNav === 'about' }">
+            <a :href="withBase('/about/')" data-nav-key="about" class="nav-link" :class="{ 'is-active': activeNav === 'about' }" @mouseenter="onNavHover('about')">
               <span>关于</span>
-              <svg class="active-curve" viewBox="0 0 28 7" fill="none" aria-hidden="true">
-                <path d="M2 4.8C8 1.8 18 1.6 26 4.2" stroke="#cfa25f" stroke-width="1.5" stroke-linecap="round" />
-              </svg>
             </a>
+          </li>
+          <li
+            class="nav-cursor"
+            :class="{ 'is-ready': cursorReady }"
+            :style="{ transform: `translate3d(${cursorX.toFixed(1)}px, 0, 0) translateX(-50%) scaleX(${cursorScaleX.toFixed(3)})` }"
+            aria-hidden="true"
+          >
+            <svg class="cursor-curve" viewBox="0 0 28 7" fill="none">
+              <path d="M2 4.8C8 1.8 18 1.6 26 4.2" stroke="#cfa25f" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
           </li>
         </ul>
 
@@ -285,7 +465,7 @@ onUnmounted(() => {
   -webkit-backdrop-filter: blur(16px);
   box-shadow: var(--shadow-float);
 }
-.nav-links { display: flex; align-items: center; gap: 22px; list-style: none; }
+.nav-links { position: relative; display: flex; align-items: center; gap: 22px; list-style: none; }
 .nav-link {
   position: relative;
   display: inline-flex;
@@ -298,16 +478,26 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 .nav-link:hover, .nav-link.is-active { color: var(--text); }
-.active-curve {
+.nav-cursor {
   position: absolute;
-  bottom: -3px; left: 50%;
-  transform: translateX(-50%);
-  width: 24px; height: 6px;
-  opacity: 0;
-  transition: opacity 200ms var(--ease-out);
+  left: 0;
+  bottom: -3px;
+  width: 24px;
+  height: 6px;
   pointer-events: none;
+  opacity: 0;
+  transform-origin: center center;
+  transition: transform 280ms var(--ease-out), opacity 180ms var(--ease-out);
 }
-.nav-link.is-active .active-curve { opacity: 1; }
+.nav-cursor.is-ready { opacity: 1; }
+.cursor-curve {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-cursor { transition: none; }
+}
 .nav-sep { width: 1px; height: 13px; background: var(--line); }
 .cmd-circle-btn {
   width: 28px; height: 28px;
@@ -326,6 +516,50 @@ onUnmounted(() => {
   border-radius: 50%;
   color: var(--text-secondary);
 }
+.article-handoff-pill {
+  gap: 12px;
+  max-width: min(calc(100vw - 32px), 680px);
+}
+.handoff-title-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 440px;
+  text-align: left;
+  color: var(--text);
+  transition: color 160ms var(--ease-out);
+}
+.handoff-title-btn:hover { color: var(--accent); }
+.handoff-title {
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.handoff-sep {
+  color: var(--text-muted);
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+.handoff-section {
+  font-size: 0.82rem;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 190px;
+}
+.handoff-nav-toggle {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  padding: 2px 4px;
+  transition: color 160ms var(--ease-out);
+}
+.handoff-nav-toggle:hover { color: var(--text); }
 
 .mobile-drawer {
   display: none;
@@ -366,7 +600,9 @@ onUnmounted(() => {
 @media (max-width: 680px) {
   .site-header { padding: 12px 16px 0; }
   .site-header.is-scrolled .brand-link { display: none; }
-  .nav-links, .nav-sep { display: none; }
+  .nav-links, .nav-sep, .handoff-nav-toggle, .handoff-sep, .handoff-section { display: none; }
+  .handoff-title-btn { max-width: 195px; }
+  .article-handoff-pill { gap: 8px; padding: 0 12px !important; }
   .mobile-menu-btn { display: inline-flex; }
 }
 </style>

@@ -77,7 +77,7 @@ export function setTheme(next: ThemeMode, ev?: MouseEvent) {
           pseudoElement: '::view-transition-new(root)'
         }
       )
-    })
+    }).catch(() => {})
   } else {
     commit()
   }

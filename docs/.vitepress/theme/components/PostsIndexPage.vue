@@ -4,8 +4,23 @@ import { withBase } from 'vitepress'
 import { data as allPosts, type PostItem } from '../data/posts.data'
 import { CATEGORY_LABELS, SERIES_LIST } from '../data/site'
 import { useTheme } from '../composables/useTheme'
+import { useReading, type ReadingBookmark } from '../composables/useReading'
 
 const { showToast } = useTheme()
+const { bookmarksMap, loadReadingBookmarks, hasVisitedList, markVisitedList } = useReading()
+const skipReveal = ref(false)
+
+function getBookmark(slug: string): ReadingBookmark | null {
+  return bookmarksMap.value[slug] || null
+}
+
+function truncateSection(text: string): string {
+  return text.length > 14 ? `${text.slice(0, 14)}…` : text
+}
+
+function isEssay(p: PostItem): boolean {
+  return p.category === 'life' || p.category === 'essay'
+}
 
 const PAGE_SIZE = 8
 const LONG_MIN_THRESHOLD = 5
@@ -291,7 +306,15 @@ function onKeydown(e: KeyboardEvent) {
   }
 }
 
-onMounted(() => window.addEventListener('keydown', onKeydown))
+onMounted(() => {
+  loadReadingBookmarks()
+  if (hasVisitedList('posts')) {
+    skipReveal.value = true
+  } else {
+    markVisitedList('posts')
+  }
+  window.addEventListener('keydown', onKeydown)
+})
 onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
@@ -397,7 +420,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         </div>
 
         <!-- MODE 1: EXCERPT STREAM -->
-        <div v-else-if="activeView === 'excerpt'" class="stream-view">
+        <div v-else-if="activeView === 'excerpt'" class="stream-view" :class="{ 'is-revisit': skipReveal }">
           <article v-if="pinnedPost" class="pinned-post">
             <div class="post-meta-line">
               <div class="meta-facts">
@@ -424,6 +447,14 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                 </button>
               </div>
               <div class="post-actions">
+                <a
+                  v-if="getBookmark(pinnedPost.slug)"
+                  :href="`${withBase(pinnedPost.url)}#${encodeURIComponent(getBookmark(pinnedPost.slug)!.sectionId)}`"
+                  class="resume-link"
+                  :title="`从「${getBookmark(pinnedPost.slug)!.sectionTitle}」继续阅读`"
+                >
+                  续读 · {{ truncateSection(getBookmark(pinnedPost.slug)!.sectionTitle) }}
+                </a>
                 <button
                   type="button"
                   class="summary-btn"
@@ -442,33 +473,54 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
           </article>
 
           <div class="post-list">
-            <article v-for="p in pagedPosts" :key="p.slug" class="post-item">
+            <article v-for="p in pagedPosts" :key="p.slug" class="post-item" :class="{ 'is-essay': isEssay(p) }">
+              <div v-if="isEssay(p)" class="essay-dateline">
+                <time :datetime="p.date">{{ p.date.replace(/-/g, ' · ') }}</time>
+                <span aria-hidden="true">/</span>
+                <span>{{ CATEGORY_LABELS[p.category] || p.category }}</span>
+                <span aria-hidden="true">·</span>
+                <span>{{ p.readMin }} 分钟</span>
+              </div>
               <div class="post-head">
                 <a :href="withBase(p.url)" class="post-title-link" v-html="highlight(p.title)" />
-                <time class="post-date-col" :datetime="p.date">{{ p.date }}</time>
+                <time v-if="!isEssay(p)" class="post-date-col" :datetime="p.date">{{ p.date }}</time>
               </div>
-              <p class="post-excerpt" v-html="highlight(p.excerpt)" />
+              <p class="post-excerpt" :class="{ 'is-essay-quote': isEssay(p) }" v-html="highlight(p.excerpt)" />
               <div class="post-foot">
                 <div class="post-foot-left">
-                  <span>{{ CATEGORY_LABELS[p.category] || p.category }}</span>
-                  <span>·</span>
-                  <span>{{ p.readMin }} 分钟</span>
-                  <span>·</span>
-                  <div class="inline-tags">
-                    <button
-                      v-for="t in p.tags"
-                      :key="t"
-                      type="button"
-                      class="inline-tag"
-                      :class="{ 'is-active': activeTag === t }"
-                      @click="toggleTag(t)"
-                    >
-                      #{{ t }}
-                    </button>
-                  </div>
+                  <template v-if="!isEssay(p)">
+                    <span>{{ CATEGORY_LABELS[p.category] || p.category }}</span>
+                    <span>·</span>
+                    <span>{{ p.readMin }} 分钟</span>
+                    <span>·</span>
+                    <div class="inline-tags">
+                      <button
+                        v-for="t in p.tags"
+                        :key="t"
+                        type="button"
+                        class="inline-tag"
+                        :class="{ 'is-active': activeTag === t }"
+                        @click="toggleTag(t)"
+                      >
+                        #{{ t }}
+                      </button>
+                    </div>
+                  </template>
+                  <template v-else>
+                    <span class="essay-words">{{ formatWords(p.words) }}</span>
+                  </template>
                 </div>
                 <div class="post-actions">
+                  <a
+                    v-if="getBookmark(p.slug)"
+                    :href="`${withBase(p.url)}#${encodeURIComponent(getBookmark(p.slug)!.sectionId)}`"
+                    class="resume-link"
+                    :title="`从「${getBookmark(p.slug)!.sectionTitle}」继续阅读`"
+                  >
+                    续读 · {{ truncateSection(getBookmark(p.slug)!.sectionTitle) }}
+                  </a>
                   <button
+                    v-if="!isEssay(p)"
                     type="button"
                     class="summary-btn"
                     :aria-expanded="Boolean(openSummaries[p.slug])"
@@ -476,10 +528,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                   >
                     <span>✦ {{ openSummaries[p.slug] ? '收起摘要' : '速览摘要' }}</span>
                   </button>
-                  <a :href="withBase(p.url)" class="read-more-link">全文 →</a>
+                  <a :href="withBase(p.url)" class="read-more-link">{{ isEssay(p) ? '翻阅 →' : '全文 →' }}</a>
                 </div>
               </div>
-              <div class="summary-drawer" :class="{ 'is-open': openSummaries[p.slug] }">
+              <div v-if="!isEssay(p)" class="summary-drawer" :class="{ 'is-open': openSummaries[p.slug] }">
                 <span class="summary-drawer-label">要点速览</span>
                 <span v-html="highlight(p.summary)" />
               </div>
@@ -505,14 +557,14 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         </div>
 
         <!-- MODE 2: YEAR-GROUPED CHRONICLE -->
-        <div v-else class="stream-view">
+        <div v-else class="stream-view" :class="{ 'is-revisit': skipReveal }">
           <section v-for="group in yearGroups" :key="group.year" class="chronicle-year-group" :aria-label="`${group.year} 年归档`">
             <div class="chronicle-year-head">
               <h2 class="chronicle-year-title">{{ group.year }}</h2>
               <span class="chronicle-year-count">{{ group.items.length }} 篇</span>
             </div>
             <ul class="chronicle-list">
-              <li v-for="p in group.items" :key="p.slug">
+              <li v-for="p in group.items" :key="p.slug" class="chronicle-item">
                 <a :href="withBase(p.url)" class="chronicle-row">
                   <span class="chronicle-left">
                     <span v-if="p.pinned" class="chronicle-pin" title="置顶主荐">✦</span>
@@ -523,6 +575,13 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                     <span class="chronicle-date">{{ p.date.slice(5) }}</span>
                     <span class="chronicle-time">{{ p.readMin }} min</span>
                   </span>
+                </a>
+                <a
+                  v-if="getBookmark(p.slug)"
+                  :href="`${withBase(p.url)}#${encodeURIComponent(getBookmark(p.slug)!.sectionId)}`"
+                  class="chronicle-resume"
+                >
+                  续读 · {{ truncateSection(getBookmark(p.slug)!.sectionTitle) }} →
                 </a>
               </li>
             </ul>
@@ -750,6 +809,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 .clear-filter-btn:hover { opacity: 0.78; }
 
 .stream-view { animation: gentleReveal 220ms var(--ease-out); }
+.stream-view.is-revisit { animation: none; }
 @keyframes gentleReveal {
   from { opacity: 0; transform: translateY(5px); }
   to { opacity: 1; transform: translateY(0); }
@@ -839,7 +899,56 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 .inline-tags { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .inline-tag { color: var(--text-muted); transition: color 150ms var(--ease-out); }
 .inline-tag:hover, .inline-tag.is-active { color: var(--accent); }
-.post-actions { display: inline-flex; align-items: center; gap: 16px; }
+.post-item.is-essay {
+  padding-top: 22px;
+  padding-bottom: 22px;
+}
+.essay-dateline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.post-excerpt.is-essay-quote {
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  line-height: 1.84;
+  color: var(--text-secondary);
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+  margin-top: 10px;
+}
+.essay-words {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.post-actions { display: inline-flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.resume-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: var(--accent);
+  border-bottom: 1px dashed var(--line-accent);
+  padding-bottom: 1px;
+  transition: opacity 150ms var(--ease-out);
+}
+.resume-link:hover { opacity: 0.78; }
+.chronicle-item { position: relative; }
+.chronicle-resume {
+  display: inline-block;
+  margin: -4px 0 10px 18px;
+  font-size: 0.8rem;
+  color: var(--accent);
+  transition: opacity 150ms var(--ease-out);
+}
+.chronicle-resume:hover { opacity: 0.78; }
 .summary-btn { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); font-size: 0.85rem; transition: color 160ms var(--ease-out); }
 .summary-btn:hover, .summary-btn[aria-expanded="true"] { color: var(--accent); }
 .read-more-link { color: var(--text-secondary); transition: color 160ms var(--ease-out); }

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vitepress'
-import { GISCUS_CONFIG } from '../data/site'
+import { GISCUS_CONFIG, SITE_DATA } from '../data/site'
 import { useTheme } from '../composables/useTheme'
 
 const route = useRoute()
-const { theme } = useTheme()
+const { theme, copyText } = useTheme()
 const containerRef = ref<HTMLElement | null>(null)
 
 const isConfigured = computed(() => Boolean(GISCUS_CONFIG.repoId && GISCUS_CONFIG.categoryId))
@@ -60,24 +60,22 @@ watch(giscusTheme, () => {
 <template>
   <section id="comments" class="comments-section" aria-label="讨论与留言">
     <div class="comments-head">
-      <h2 class="comments-title">讨论与留言</h2>
-      <span class="comments-provider">Powered by Giscus · GitHub Discussions</span>
+      <h2 class="comments-title">{{ isConfigured ? '讨论与留言' : '写信与交流' }}</h2>
+      <span class="comments-provider">{{ isConfigured ? 'Powered by Giscus · GitHub Discussions' : '安静留白 · 随时来信' }}</span>
     </div>
 
     <div v-if="isConfigured" ref="containerRef" class="giscus-host" />
 
     <div v-else class="giscus-setup-card">
       <p class="giscus-setup-desc">
-        真实评论组件已就绪（目标仓库 <code>{{ GISCUS_CONFIG.repo }}</code>，支持深浅双色实时联动）。
-        在 GitHub 仓库开启 Discussions 并安装 Giscus App 后，将获取到的 <code>repoId</code> 与 <code>categoryId</code> 填入
-        <code>docs/.vitepress/theme/data/site.ts</code> 即可生效。
+        如果你对这篇文稿有不同看法、补充线索，或者遇到了类似问题，欢迎直接发邮件或去 GitHub 聊聊。
       </p>
       <div class="giscus-setup-links">
-        <a :href="`https://github.com/${GISCUS_CONFIG.repo}/settings`" target="_blank" rel="noreferrer" class="setup-link">
-          开启仓库 Discussions →
-        </a>
-        <a href="https://giscus.app/zh-CN" target="_blank" rel="noreferrer" class="setup-link">
-          获取 Giscus 配置 ID →
+        <button type="button" class="setup-link" @click="copyText(SITE_DATA.email, `已复制邮箱：${SITE_DATA.email}`)">
+          复制邮箱 {{ SITE_DATA.email }} →
+        </button>
+        <a :href="SITE_DATA.githubUrl" target="_blank" rel="noreferrer" class="setup-link">
+          前往 GitHub 主页 →
         </a>
       </div>
     </div>

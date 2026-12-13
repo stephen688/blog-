@@ -3,8 +3,10 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { inBrowser, withBase } from 'vitepress'
 import { SITE_DATA } from '../data/site'
 import { useTheme } from '../composables/useTheme'
+import PhysicsLanyardCard from './PhysicsLanyardCard.vue'
 
 const { cmdOpen, copyText } = useTheme()
+const jsonOpen = ref(false)
 
 const STACK_ITEMS = [
   { name: 'Java', dim: 'Backend' },
@@ -76,8 +78,6 @@ const TYPE_PHRASES = [
 
 const rootRef = ref<HTMLElement | null>(null)
 const avatarCardRef = ref<HTMLElement | null>(null)
-const avatarTransform = ref('')
-
 const typewriterText = ref(TYPE_PHRASES[0])
 const activeDim = ref<string | null>(null)
 const reverseOrder = ref(true)
@@ -94,21 +94,6 @@ const visibleJourney = computed(() =>
 function toggleStackChip(dim: string) {
   activeDim.value = activeDim.value === dim ? null : dim
   triggerSkillsAnimation()
-}
-
-function onAvatarMove(e: MouseEvent) {
-  if (!inBrowser || !avatarCardRef.value) return
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const rect = avatarCardRef.value.getBoundingClientRect()
-  const px = (e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5
-  const py = (e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5
-  avatarTransform.value = `rotateX(${(-py * 8).toFixed(2)}deg) rotateY(${(px * 9).toFixed(2)}deg) translateY(-2px)`
-  avatarCardRef.value.style.setProperty('--mx', `${e.clientX - rect.left}px`)
-  avatarCardRef.value.style.setProperty('--my', `${e.clientY - rect.top}px`)
-}
-
-function onAvatarLeave() {
-  avatarTransform.value = ''
 }
 
 function onSpotMove(e: MouseEvent) {
@@ -256,7 +241,6 @@ onUnmounted(() => {
             <span class="hero-tag">Java / Spring Boot</span>
             <span class="hero-tag">Vue 3</span>
             <span class="hero-tag">AI Agent</span>
-            <span class="hero-tag">{{ SITE_DATA.location }}</span>
           </div>
 
           <div class="hero-actions">
@@ -272,58 +256,7 @@ onUnmounted(() => {
         </div>
 
         <div class="avatar-card-wrap reveal reveal-d1 is-in">
-          <div
-            ref="avatarCardRef"
-            class="avatar-card spot-card"
-            :style="{ transform: avatarTransform }"
-            @mousemove="onAvatarMove"
-            @mouseleave="onAvatarLeave"
-          >
-            <div class="avatar-card-top">
-              <span class="status-badge">
-                <span class="pulse-dot" aria-hidden="true" />
-                <span>ONLINE</span>
-              </span>
-              <span>EST. {{ SITE_DATA.estYear }}</span>
-            </div>
-
-            <div class="portrait-orbit">
-              <div class="orbit-ring" aria-hidden="true" />
-              <div class="orbit-ring-inner" aria-hidden="true" />
-              <img :src="withBase(SITE_DATA.avatar)" :alt="`${SITE_DATA.name} 头像`" class="portrait-img" />
-            </div>
-
-            <div class="avatar-card-name">{{ SITE_DATA.name }}</div>
-            <div class="avatar-card-motto">「{{ SITE_DATA.motto }}」</div>
-
-            <div class="avatar-card-meta">
-              <span>GUANGZHOU · CN</span>
-              <span>UTC+8</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 4-Column Hairline Spec Strip -->
-      <div class="spec-strip reveal reveal-d2 is-in" role="list" aria-label="基本档案">
-        <div class="spec-cell" role="listitem">
-          <span class="spec-key">LOCATION</span>
-          <span class="spec-val">中国 · {{ SITE_DATA.location }}</span>
-        </div>
-        <div class="spec-cell" role="listitem">
-          <span class="spec-key">FOCUS</span>
-          <span class="spec-val">Java · Vue 3 · AI Agent</span>
-        </div>
-        <div class="spec-cell" role="listitem">
-          <span class="spec-key">SINCE</span>
-          <span class="spec-val">2025.07</span>
-        </div>
-        <div class="spec-cell" role="listitem">
-          <span class="spec-key">RESUME</span>
-          <button type="button" class="spec-link" @click="resumeOpen = true">
-            <span>演进简历</span>
-            <span aria-hidden="true">→</span>
-          </button>
+          <PhysicsLanyardCard />
         </div>
       </div>
     </section>
@@ -341,22 +274,30 @@ onUnmounted(() => {
       <div class="identity-grid">
         <div class="bio-prose">
           <p>
-            现居{{ SITE_DATA.location }}，<strong>全栈开发与 AI Agent 探索者</strong>。
+            大一从零跑通 <strong>QuantaCommunity</strong> 多端社区，到近期打磨 <strong>问学 Agent</strong> 与校园 <strong>MCP Skill</strong>，我习惯把抽象概念尽快做成能真正运行起来的产品。
           </p>
           <p>
-            喜欢把零散的想法打磨成能跑起来的产品，代码与健身之外，留一点篇幅给写作和书剧余白。
+            代码与健身之外，这里专门留给阶段复盘、远行切片，以及慢慢攒下来的书剧余白。
           </p>
           <blockquote class="motto-quote">
             「{{ SITE_DATA.motto }}。」
           </blockquote>
         </div>
 
-        <div class="code-card spot-card" aria-label="steve0v0.json" @mousemove="onSpotMove">
+        <div class="code-card spot-card" :class="{ 'is-collapsed': !jsonOpen }" aria-label="steve0v0.json" @mousemove="onSpotMove">
           <div class="code-card-head">
-            <span class="code-file">steve0v0.json</span>
+            <button
+              type="button"
+              class="code-toggle-btn"
+              :aria-expanded="jsonOpen"
+              @click="jsonOpen = !jsonOpen"
+            >
+              <span class="code-file">steve0v0.json</span>
+              <span class="code-toggle-hint">{{ jsonOpen ? '收起' : '展开原始档案 ↓' }}</span>
+            </button>
             <button type="button" class="code-copy-btn" @click="copyText(RAW_JSON, '已复制 steve0v0.json')">copy</button>
           </div>
-          <pre class="code-card-body"><span class="syn-p">{</span>
+          <pre v-show="jsonOpen" class="code-card-body"><span class="syn-p">{</span>
   <span class="syn-k">"name"</span><span class="syn-p">:</span> <span class="syn-s">"{{ SITE_DATA.name }}"</span><span class="syn-p">,</span>
   <span class="syn-k">"role"</span><span class="syn-p">:</span> <span class="syn-s">"{{ SITE_DATA.professionZh }}"</span><span class="syn-p">,</span>
   <span class="syn-k">"city"</span><span class="syn-p">:</span> <span class="syn-s">"{{ SITE_DATA.location }}"</span><span class="syn-p">,</span>
@@ -446,17 +387,6 @@ onUnmounted(() => {
             <span v-for="t in item.tags" :key="t" class="journey-tag">{{ t }}</span>
           </div>
         </article>
-      </div>
-
-      <div class="resume-bridge spot-card" @mousemove="onSpotMove">
-        <div class="resume-bridge-text">
-          <div class="resume-bridge-title">演进简历</div>
-          <div class="resume-bridge-sub">阶段履历与核心项目摘要</div>
-        </div>
-        <button type="button" class="btn-editorial" @click="resumeOpen = true">
-          <span>查看简历</span>
-          <span class="arrow" aria-hidden="true">→</span>
-        </button>
       </div>
     </section>
 
@@ -1022,9 +952,27 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--line-soft);
   font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+.code-card.is-collapsed .code-card-head {
+  border-bottom-color: transparent;
+}
+.code-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--text-secondary);
+  transition: color 160ms var(--ease-out);
+}
+.code-toggle-btn:hover { color: var(--accent); }
+.code-toggle-hint {
+  font-family: var(--font-sans);
   font-size: 0.74rem;
   color: var(--text-muted);
 }

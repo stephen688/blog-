@@ -4,6 +4,7 @@ import { inBrowser, useData, useRoute, withBase } from 'vitepress'
 import { data as allPosts } from '../data/posts.data'
 import { CATEGORY_LABELS, SITE_DATA } from '../data/site'
 import { useTheme } from '../composables/useTheme'
+import { useReading } from '../composables/useReading'
 import GiscusComments from './GiscusComments.vue'
 
 interface TocHeading {
@@ -15,11 +16,17 @@ interface TocHeading {
 const { frontmatter, site } = useData()
 const route = useRoute()
 const { cmdOpen, copyText, showToast } = useTheme()
+const { setArticleChrome, resetArticleChrome, saveReadingBookmark, clearReadingBookmark } = useReading()
 
 const proseRef = ref<HTMLElement | null>(null)
+const titleRef = ref<HTMLElement | null>(null)
 const headings = ref<TocHeading[]>([])
 const activeHeadingId = ref('')
 const mobileTocOpen = ref(false)
+let bookmarkSaveTimer: ReturnType<typeof setTimeout> | null = null
+let bookmarkClearTimer: ReturnType<typeof setTimeout> | null = null
+let pendingBookmark: { slug: string; sectionId: string; sectionTitle: string; progress: number } | null = null
+let hasScrolledInPost = false
 
 /* Reading progress ring */
 const scrollPct = ref(0)
@@ -144,20 +151,89 @@ function extractHeadings() {
   if (list.length) activeHeadingId.value = list[0].id
 }
 
-function updateScroll() {
+function cancelBookmarkClear() {
+  if (bookmarkClearTimer) {
+    clearTimeout(bookmarkClearTimer)
+    bookmarkClearTimer = null
+  }
+}
+
+function flushPendingBookmark() {
+  cancelBookmarkClear()
+  if (bookmarkSaveTimer) {
+    clearTimeout(bookmarkSaveTimer)
+    bookmarkSaveTimer = null
+  }
+  if (pendingBookmark) {
+    saveReadingBookmark(pendingBookmark)
+    pendingBookmark = null
+  }
+}
+
+function updateScroll(fromScrollEvent = false) {
   if (!inBrowser) return
   const y = window.scrollY
   const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1)
   scrollPct.value = Math.round(Math.min(Math.max(y / maxScroll, 0), 1) * 100)
 
+  let activeSectionText = ''
   if (headings.value.length) {
-    let cur = headings.value[0].id
+    let cur = headings.value[0]
     for (const h of headings.value) {
       const el = document.getElementById(h.id)
-      if (el && el.getBoundingClientRect().top <= 130) cur = h.id
+      if (el && el.getBoundingClientRect().top <= 130) cur = h
     }
-    activeHeadingId.value = cur
+    activeHeadingId.value = cur.id
+    activeSectionText = cur.text
   }
+
+  /* Hand off title + current section to top header once H1 leaves viewport */
+  const titleBottom = titleRef.value ? titleRef.value.getBoundingClientRect().bottom : -1
+  const revealed = y > 96 && titleBottom < 68
+  setArticleChrome({
+    active: true,
+    revealed,
+    title: displayTitle.value,
+    section: activeSectionText,
+    progress: scrollPct.value
+  })
+
+  /* Persist local reading bookmark for mid-article resume (guard against SPA route-exit scroll/height jump) */
+  if (fromScrollEvent && y > 120) {
+    hasScrolledInPost = true
+  }
+  const slug = currentPost.value?.slug
+  const proseHeight = proseRef.value?.getBoundingClientRect().height || 0
+  if (slug && hasScrolledInPost && proseHeight > 240) {
+    if (scrollPct.value >= 94) {
+      if (bookmarkSaveTimer) {
+        clearTimeout(bookmarkSaveTimer)
+        bookmarkSaveTimer = null
+      }
+      pendingBookmark = null
+      cancelBookmarkClear()
+      bookmarkClearTimer = setTimeout(() => {
+        bookmarkClearTimer = null
+        clearReadingBookmark(slug)
+      }, 360)
+    } else if (scrollPct.value >= 8 && activeHeadingId.value && activeSectionText) {
+      cancelBookmarkClear()
+      pendingBookmark = {
+        slug,
+        sectionId: activeHeadingId.value,
+        sectionTitle: activeSectionText,
+        progress: scrollPct.value
+      }
+      if (bookmarkSaveTimer) clearTimeout(bookmarkSaveTimer)
+      bookmarkSaveTimer = setTimeout(() => {
+        flushPendingBookmark()
+      }, 160)
+    }
+  }
+}
+
+function onWindowScroll() {
+  updateScroll(true)
 }
 
 function scrollToId(id: string) {
@@ -175,8 +251,22 @@ function scrollTop() {
   window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
 }
 
-/* Text Selection Quote Popover */
-const quoteBar = ref({ open: false, x: 0, y: 0, text: '' })
+/* Text Selection Quote Popover + Deep-Link Quote Anchor */
+const quoteBar = ref({ open: false, x: 0, y: 0, text: '', blockIdx: -1 })
+const anchorBanner = ref<{ active: boolean; fallback: boolean; snippet: string }>({
+  active: false,
+  fallback: false,
+  snippet: ''
+})
+
+function getAnchorBlocks(): HTMLElement[] {
+  if (!proseRef.value) return []
+  return Array.from(proseRef.value.querySelectorAll<HTMLElement>('p, li, blockquote, pre'))
+}
+
+function normalizeAnchorText(s: string): string {
+  return s.replace(/\s+/g, ' ').trim()
+}
 
 function handleSelection() {
   if (!inBrowser || !proseRef.value) return
@@ -196,11 +286,19 @@ function handleSelection() {
     quoteBar.value.open = false
     return
   }
+  const startEl =
+    range.startContainer.nodeType === Node.ELEMENT_NODE
+      ? (range.startContainer as HTMLElement)
+      : range.startContainer.parentElement
+  const nearestBlock = startEl?.closest<HTMLElement>('p, li, blockquote, pre') || null
+  const blocks = getAnchorBlocks()
+  const blockIdx = nearestBlock ? blocks.indexOf(nearestBlock) : -1
   quoteBar.value = {
     open: true,
-    x: Math.min(Math.max(rect.left + rect.width / 2, 110), window.innerWidth - 110),
+    x: Math.min(Math.max(rect.left + rect.width / 2, 148), window.innerWidth - 148),
     y: Math.max(rect.top - 46, 68),
-    text: raw.slice(0, 180)
+    text: raw.slice(0, 180),
+    blockIdx
   }
 }
 
@@ -211,12 +309,156 @@ function copySelectedQuote() {
   window.getSelection()?.removeAllRanges()
 }
 
+function copySelectedAnchorLink() {
+  if (!inBrowser) return
+  const snippet = normalizeAnchorText(quoteBar.value.text).slice(0, 48)
+  const prefix = quoteBar.value.blockIdx >= 0 ? `p${quoteBar.value.blockIdx}` : ''
+  const hash = `#q=${prefix}:${encodeURIComponent(snippet)}`
+  const url = `${window.location.origin}${window.location.pathname}${hash}`
+  copyText(url, '已复制此处定位链接')
+  quoteBar.value.open = false
+  window.getSelection()?.removeAllRanges()
+}
+
 function jumpQuoteToComments() {
   const q = `> ${quoteBar.value.text}\n\n`
   copyText(q, '已复制引用片段，已定位到评论区')
   quoteBar.value.open = false
   window.getSelection()?.removeAllRanges()
   scrollToId('comments')
+}
+
+function clearQuoteHighlight() {
+  if (!inBrowser || !proseRef.value) return
+  proseRef.value.querySelectorAll<HTMLElement>('mark.quote-anchor-mark').forEach((mark) => {
+    const parent = mark.parentNode
+    if (!parent) return
+    while (mark.firstChild) parent.insertBefore(mark.firstChild, mark)
+    parent.removeChild(mark)
+    parent.normalize()
+  })
+  proseRef.value.querySelectorAll<HTMLElement>('.is-anchor-fallback').forEach((el) => {
+    el.classList.remove('is-anchor-fallback')
+  })
+  anchorBanner.value = { active: false, fallback: false, snippet: '' }
+}
+
+function highlightTextInContainer(container: HTMLElement, snippet: string): HTMLElement | null {
+  const needle = normalizeAnchorText(snippet)
+  if (!needle) return null
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
+  const nodes: Text[] = []
+  let node: Node | null
+  while ((node = walker.nextNode())) {
+    if ((node.nodeValue || '').length) nodes.push(node as Text)
+  }
+  if (!nodes.length) return null
+
+  /* Build normalized string with character -> (node, offset) map */
+  const map: Array<{ node: Text; offset: number }> = []
+  let norm = ''
+  let prevSpace = true
+  for (const n of nodes) {
+    const val = n.nodeValue || ''
+    for (let i = 0; i < val.length; i++) {
+      const ch = val[i]
+      const isWs = /\s/.test(ch)
+      if (isWs) {
+        if (!prevSpace) {
+          norm += ' '
+          map.push({ node: n, offset: i })
+          prevSpace = true
+        }
+      } else {
+        norm += ch
+        map.push({ node: n, offset: i })
+        prevSpace = false
+      }
+    }
+  }
+
+  let matchIdx = norm.indexOf(needle)
+  let matchLen = needle.length
+  if (matchIdx === -1 && needle.length > 14) {
+    const shorter = needle.slice(0, Math.min(20, Math.floor(needle.length * 0.65)))
+    matchIdx = norm.indexOf(shorter)
+    matchLen = shorter.length
+  }
+  if (matchIdx === -1) return null
+
+  const startPos = map[matchIdx]
+  const endPos = map[Math.min(matchIdx + matchLen - 1, map.length - 1)]
+  if (!startPos || !endPos) return null
+
+  try {
+    const range = document.createRange()
+    range.setStart(startPos.node, startPos.offset)
+    range.setEnd(endPos.node, Math.min(endPos.offset + 1, (endPos.node.nodeValue || '').length))
+    const mark = document.createElement('mark')
+    mark.className = 'quote-anchor-mark'
+    const frag = range.extractContents()
+    mark.appendChild(frag)
+    range.insertNode(mark)
+    return mark
+  } catch {
+    return null
+  }
+}
+
+function resolveRouteHash() {
+  if (!inBrowser || !proseRef.value) return
+  const rawHash = window.location.hash || ''
+  if (!rawHash || rawHash === '#') return
+
+  clearQuoteHighlight()
+
+  if (rawHash.startsWith('#q=')) {
+    const payload = rawHash.slice(3)
+    const colon = payload.indexOf(':')
+    const prefix = colon >= 0 ? payload.slice(0, colon) : ''
+    const encoded = colon >= 0 ? payload.slice(colon + 1) : payload
+    let snippet = ''
+    try {
+      snippet = decodeURIComponent(encoded)
+    } catch {
+      snippet = encoded
+    }
+    const blockIdx = /^p(\d+)$/.test(prefix) ? Number(prefix.slice(1)) : -1
+    const blocks = getAnchorBlocks()
+    const targetBlock = blockIdx >= 0 && blockIdx < blocks.length ? blocks[blockIdx] : null
+
+    let mark: HTMLElement | null = null
+    if (targetBlock && snippet) {
+      mark = highlightTextInContainer(targetBlock, snippet)
+    }
+    if (!mark && snippet) {
+      mark = highlightTextInContainer(proseRef.value, snippet)
+    }
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (mark) {
+      anchorBanner.value = { active: true, fallback: false, snippet }
+      mark.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' })
+      return
+    }
+    if (targetBlock) {
+      targetBlock.classList.add('is-anchor-fallback')
+      anchorBanner.value = { active: true, fallback: true, snippet }
+      targetBlock.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' })
+    }
+    return
+  }
+
+  /* Standard section hash (e.g. from Resume Bookmark link) */
+  let sectionId = rawHash.slice(1)
+  try {
+    sectionId = decodeURIComponent(sectionId)
+  } catch {}
+  const el = document.getElementById(sectionId)
+  if (el) {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+  }
 }
 
 /* Image Lightbox for real Markdown images */
@@ -257,12 +499,15 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 onMounted(() => {
+  hasScrolledInPost = false
   loadPostPrefs()
   nextTick(() => {
     extractHeadings()
-    updateScroll()
+    updateScroll(false)
+    resolveRouteHash()
   })
-  window.addEventListener('scroll', updateScroll, { passive: true })
+  window.addEventListener('scroll', onWindowScroll, { passive: true })
+  window.addEventListener('hashchange', resolveRouteHash)
   document.addEventListener('mouseup', handleSelection)
   window.addEventListener('keydown', onKeydown)
 })
@@ -270,20 +515,27 @@ onMounted(() => {
 watch(
   () => route.path,
   () => {
+    flushPendingBookmark()
+    hasScrolledInPost = false
     loadPostPrefs()
     companionOpen.value = false
     quoteBar.value.open = false
+    clearQuoteHighlight()
     nextTick(() => {
       extractHeadings()
-      updateScroll()
+      updateScroll(false)
+      resolveRouteHash()
     })
   }
 )
 
 onUnmounted(() => {
+  flushPendingBookmark()
+  resetArticleChrome()
   if (inBrowser) {
     document.documentElement.removeAttribute('data-focus')
-    window.removeEventListener('scroll', updateScroll)
+    window.removeEventListener('scroll', onWindowScroll)
+    window.removeEventListener('hashchange', resolveRouteHash)
     document.removeEventListener('mouseup', handleSelection)
     window.removeEventListener('keydown', onKeydown)
   }
@@ -309,7 +561,7 @@ onUnmounted(() => {
         <span>{{ displayCat }}</span>
       </nav>
 
-      <h1 class="article-title">{{ displayTitle }}</h1>
+      <h1 ref="titleRef" class="article-title">{{ displayTitle }}</h1>
 
       <div class="article-meta-bar">
         <span>{{ displayDate }}</span>
@@ -391,6 +643,13 @@ onUnmounted(() => {
             <button type="button" class="font-seg-btn" :class="{ 'is-on': fontSize === 'md' }" @click="setFontSize('md')">中</button>
             <button type="button" class="font-seg-btn" :class="{ 'is-on': fontSize === 'lg' }" @click="setFontSize('lg')">大</button>
           </div>
+        </div>
+
+        <div v-if="anchorBanner.active" class="anchor-banner" role="status">
+          <span>
+            {{ anchorBanner.fallback ? '原文已微调，已回退定位到对应段落' : '已定位到分享的引文片段' }}
+          </span>
+          <button type="button" class="anchor-banner-close" @click="clearQuoteHighlight">清除高亮</button>
         </div>
 
         <!-- Rendered Markdown Prose (720px text measure + 850px wide figures/code) -->
@@ -591,6 +850,8 @@ onUnmounted(() => {
     :style="{ left: `${quoteBar.x}px`, top: `${quoteBar.y}px` }"
   >
     <button type="button" class="quote-pop-btn" @mousedown.prevent="copySelectedQuote">复制引文</button>
+    <span class="quote-pop-sep" aria-hidden="true" />
+    <button type="button" class="quote-pop-btn" @mousedown.prevent="copySelectedAnchorLink">复制此处链接</button>
     <span class="quote-pop-sep" aria-hidden="true" />
     <button type="button" class="quote-pop-btn" @mousedown.prevent="jumpQuoteToComments">引用讨论</button>
   </div>
@@ -1258,9 +1519,45 @@ onUnmounted(() => {
   box-shadow: var(--shadow-float);
   font-size: 0.82rem;
 }
-.quote-pop-btn { color: var(--text-secondary); transition: color 140ms var(--ease-out); }
+.quote-pop-btn { color: var(--text-secondary); white-space: nowrap; transition: color 140ms var(--ease-out); }
 .quote-pop-btn:hover { color: var(--accent); }
 .quote-pop-sep { width: 1px; height: 12px; background: var(--line); }
+
+.anchor-banner {
+  max-width: 720px;
+  margin: 0 auto 20px;
+  padding: 9px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line-accent);
+  background: var(--accent-soft);
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+.anchor-banner-close {
+  color: var(--accent);
+  font-size: 0.82rem;
+  white-space: nowrap;
+  transition: opacity 150ms var(--ease-out);
+}
+.anchor-banner-close:hover { opacity: 0.78; }
+
+.prose :deep(mark.quote-anchor-mark) {
+  background: var(--accent-soft);
+  color: var(--text);
+  border-bottom: 1.5px solid var(--accent);
+  padding: 1px 3px;
+  border-radius: 3px;
+}
+.prose :deep(.is-anchor-fallback) {
+  padding-left: 14px;
+  border-left: 2px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 6px 6px 0;
+}
 
 /* Lightbox */
 .lightbox-backdrop {

@@ -43,6 +43,16 @@ const drIndex = ref(0)
 const drDragging = ref(false)
 const filmstripRef = ref<HTMLElement | null>(null)
 const cardTilts = ref<Record<number, { x: string; y: string }>>({})
+const drCarouselRef = ref<HTMLElement | null>(null)
+const drFlipAnimating = ref(false)
+const flipGhost = ref<{
+  visible: boolean
+  src: string
+  style: Record<string, string>
+}>({ visible: false, src: '', style: {} })
+
+let drSourceEl: HTMLElement | null = null
+let flipTimer: ReturnType<typeof setTimeout> | null = null
 
 /* ---- Derived Data ---- */
 const cities = computed(() => ['all', ...Array.from(new Set(MOMENTS_DATA.folios.map((f) => f.city)))])
@@ -166,19 +176,92 @@ function relockVault() {
   vaultMsgOk.value = false
 }
 
+function findCoverImg(ev?: Event): HTMLElement | null {
+  const cur = ev?.currentTarget as HTMLElement | null
+  if (!cur) return null
+  if (cur.tagName === 'IMG') return cur
+  return (
+    cur.querySelector<HTMLElement>('.stack-print.is-lead img') ||
+    cur.querySelector<HTMLElement>('.walk-front img') ||
+    cur.querySelector<HTMLElement>('.museum-mat img') ||
+    cur.querySelector<HTMLElement>('img')
+  )
+}
+
+function getTargetStageRect(srcRect: DOMRect): DOMRect {
+  const activeImg = drCarouselRef.value?.querySelector<HTMLElement>('.dr-card.is-active .dr-card-img')
+  if (activeImg) {
+    const r = activeImg.getBoundingClientRect()
+    if (r.width > 40 && r.height > 40) return r
+  }
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const aspect = srcRect.width / Math.max(srcRect.height, 1)
+  const maxH = Math.min(vh * 0.5, 480)
+  const maxW = Math.min(vw * 0.78, 680)
+  let w = maxH * aspect
+  let h = maxH
+  if (w > maxW) {
+    w = maxW
+    h = w / Math.max(aspect, 0.2)
+  }
+  return new DOMRect((vw - w) / 2, (vh - h) / 2 - 16, w, h)
+}
+
+function runFlipTransition(fromRect: DOMRect, toRect: DOMRect, src: string, durationMs: number, onDone: () => void) {
+  if (flipTimer) clearTimeout(flipTimer)
+  drFlipAnimating.value = true
+  flipGhost.value = {
+    visible: true,
+    src,
+    style: {
+      left: `${fromRect.left}px`,
+      top: `${fromRect.top}px`,
+      width: `${fromRect.width}px`,
+      height: `${fromRect.height}px`,
+      borderRadius: '6px',
+      opacity: '1',
+      transition: 'none'
+    }
+  }
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      flipGhost.value = {
+        visible: true,
+        src,
+        style: {
+          left: `${toRect.left}px`,
+          top: `${toRect.top}px`,
+          width: `${toRect.width}px`,
+          height: `${toRect.height}px`,
+          borderRadius: '4px',
+          opacity: '1',
+          transition: `left ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1), top ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1), width ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1), height ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease-out`
+        }
+      }
+      flipTimer = setTimeout(() => {
+        flipGhost.value = { visible: false, src: '', style: {} }
+        drFlipAnimating.value = false
+        onDone()
+      }, durationMs)
+    })
+  })
+}
+
 /* ---- Darkroom 3D Coverflow Actions ---- */
-function openFolio(folio: TravelFolio, frameIdx = 0) {
+function openFolio(folio: TravelFolio, frameIdx = 0, ev?: Event) {
   if (!folio.frames.length) return
   openDarkroom({
     title: folio.title,
     sub: `${folio.city} · ${folio.dateRange.replace(' — ', ' ~ ')}`,
     note: folio.note,
     frames: folio.frames,
-    index: frameIdx
+    index: frameIdx,
+    sourceEl: findCoverImg(ev)
   })
 }
 
-function openSayImages(say: SayItem, idx = 0) {
+function openSayImages(say: SayItem, idx = 0, ev?: Event) {
   if (!say.images.length) return
   openDarkroom({
     title: say.location || '碎念切片',
@@ -191,7 +274,8 @@ function openSayImages(say: SayItem, idx = 0) {
       camera: '',
       meta: ''
     })),
-    index: idx
+    index: idx,
+    sourceEl: findCoverImg(ev)
   })
 }
 
@@ -201,6 +285,7 @@ function openDarkroom(opts: {
   note: string
   frames: MomentFrame[]
   index?: number
+  sourceEl?: HTMLElement | null
 }) {
   drTitle.value = opts.title
   drSub.value = opts.sub
@@ -208,17 +293,64 @@ function openDarkroom(opts: {
   drFrames.value = opts.frames
   drIndex.value = Math.max(0, Math.min(opts.index || 0, opts.frames.length - 1))
   cardTilts.value = {}
+  drSourceEl = opts.sourceEl || null
+
+  const reduced = inBrowser && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const srcRect = drSourceEl?.getBoundingClientRect()
+  const canFlip = Boolean(
+    inBrowser &&
+      !reduced &&
+      srcRect &&
+      srcRect.width > 20 &&
+      srcRect.height > 20 &&
+      srcRect.bottom > 0 &&
+      srcRect.top < window.innerHeight
+  )
+
   drOpen.value = true
   if (inBrowser) {
     document.body.style.overflow = 'hidden'
+  }
+
+  if (canFlip && srcRect) {
+    const coverSrc = resolveImg(opts.frames[drIndex.value]?.src || '')
+    nextTick(() => {
+      const targetRect = getTargetStageRect(srcRect)
+      runFlipTransition(srcRect, targetRect, coverSrc, 340, () => {})
+    })
   }
 }
 
 function closeDarkroom() {
   if (!drOpen.value) return
+  const reduced = inBrowser && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const activeImg = drCarouselRef.value?.querySelector<HTMLElement>('.dr-card.is-active .dr-card-img')
+  const fromRect = activeImg?.getBoundingClientRect()
+  const toRect = drSourceEl && drSourceEl.isConnected ? drSourceEl.getBoundingClientRect() : null
+  const coverSrc = resolveImg(drFrames.value[drIndex.value]?.src || '')
+  const canFlipBack = Boolean(
+    inBrowser &&
+      !reduced &&
+      fromRect &&
+      fromRect.width > 20 &&
+      toRect &&
+      toRect.width > 20 &&
+      toRect.bottom > 0 &&
+      toRect.top < window.innerHeight &&
+      coverSrc
+  )
+
   drOpen.value = false
   if (inBrowser) {
     document.body.style.overflow = ''
+  }
+
+  if (canFlipBack && fromRect && toRect) {
+    runFlipTransition(fromRect, toRect, coverSrc, 280, () => {
+      drSourceEl = null
+    })
+  } else {
+    drSourceEl = null
   }
 }
 
@@ -345,7 +477,7 @@ onUnmounted(() => {
           <p class="masthead-sub">把走过的远方装订成册，把日常的念头落回纸面。</p>
         </div>
         <div class="masthead-meta num">
-          {{ MOMENTS_DATA.folios.length }} 卷行迹 · {{ MOMENTS_DATA.totalRealMoments }} 条记录 · 2024 ~ 2026
+          2024 ~ 2026 · 旅途与日常存档
         </div>
       </header>
 
@@ -468,9 +600,9 @@ onUnmounted(() => {
                   role="button"
                   tabindex="0"
                   :aria-label="`展开 ${f.title} 胶片册`"
-                  @click="openFolio(f, 0)"
-                  @keydown.enter.prevent="openFolio(f, 0)"
-                  @keydown.space.prevent="openFolio(f, 0)"
+                  @click="openFolio(f, 0, $event)"
+                  @keydown.enter.prevent="openFolio(f, 0, $event)"
+                  @keydown.space.prevent="openFolio(f, 0, $event)"
                 >
                   <div class="spread-wash" aria-hidden="true" />
                   <div class="folio-stack">
@@ -502,7 +634,7 @@ onUnmounted(() => {
                       type="button"
                       class="contact-thumb"
                       :aria-label="`查看第 ${fi + 1} 帧`"
-                      @click="openFolio(f, fi)"
+                      @click="openFolio(f, fi, $event)"
                     >
                       <img :src="resolveImg(fr.src)" alt="" loading="lazy" />
                       <span v-if="fi === 3 && f.frames.length > 4" class="contact-more num">+{{ f.frames.length - 4 }}</span>
@@ -532,9 +664,9 @@ onUnmounted(() => {
                 role="button"
                 tabindex="0"
                 :aria-label="`展开 ${f.title} 图集`"
-                @click="openFolio(f, 0)"
-                @keydown.enter.prevent="openFolio(f, 0)"
-                @keydown.space.prevent="openFolio(f, 0)"
+                @click="openFolio(f, 0, $event)"
+                @keydown.enter.prevent="openFolio(f, 0, $event)"
+                @keydown.space.prevent="openFolio(f, 0, $event)"
               >
                 <div class="walk-stack">
                   <div class="walk-back">
@@ -581,9 +713,9 @@ onUnmounted(() => {
                 role="button"
                 tabindex="0"
                 :aria-label="`进入 ${f.title} 展组`"
-                @click="openFolio(f, 0)"
-                @keydown.enter.prevent="openFolio(f, 0)"
-                @keydown.space.prevent="openFolio(f, 0)"
+                @click="openFolio(f, 0, $event)"
+                @keydown.enter.prevent="openFolio(f, 0, $event)"
+                @keydown.space.prevent="openFolio(f, 0, $event)"
               >
                 <div class="alcove-frames">
                   <div class="museum-mat">
@@ -822,8 +954,9 @@ onUnmounted(() => {
         <button type="button" class="dr-arrow is-prev" aria-label="上一帧" @click.stop="stepDarkroom(-1)">←</button>
 
         <div
+          ref="drCarouselRef"
           class="dr-carousel"
-          :class="{ 'is-dragging': drDragging }"
+          :class="{ 'is-dragging': drDragging, 'is-flipping': drFlipAnimating }"
           aria-label="立体暗房画廊"
           @pointerdown="onCarouselPointerDown"
         >
@@ -874,6 +1007,10 @@ onUnmounted(() => {
           <span class="film-idx num">{{ String(i + 1).padStart(2, '0') }}A</span>
         </button>
       </div>
+    </div>
+
+    <div v-if="flipGhost.visible" class="dr-flip-ghost" :style="flipGhost.style" aria-hidden="true">
+      <img :src="flipGhost.src" alt="" />
     </div>
 </template>
 
@@ -1754,6 +1891,22 @@ img { display: block; max-width: 100%; }
   cursor: grab;
 }
 .dr-carousel.is-dragging { cursor: grabbing; }
+.dr-carousel.is-flipping .dr-card.is-active { opacity: 0; }
+.dr-flip-ghost {
+  position: fixed;
+  z-index: 120;
+  pointer-events: none;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #141416;
+}
+.dr-flip-ghost img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
 
 .dr-card {
   position: absolute;

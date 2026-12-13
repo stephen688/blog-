@@ -147,6 +147,20 @@ a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
 :focus-visible { outline: 1.5px solid var(--accent); outline-offset: 3px; }
 
+/* Tactile motion hierarchy: subtle sink on pressable pills/tags, calm lift avoided */
+.inline-tag:active,
+.tag-link:active,
+.cat-tab:active,
+.chap-btn:active,
+.pref-opt:active,
+.filter-chip:active {
+  transform: scale(0.96);
+}
+.jewel-card:active,
+.spread-cover-btn:active {
+  transform: translateY(1px) scale(0.985);
+}
+
 .container {
   max-width: 1060px;
   margin: 0 auto;
@@ -204,6 +218,16 @@ html[data-focus="on"] .site-header {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   #ambient-canvas { display: none; }
+  .inline-tag:active,
+  .tag-link:active,
+  .cat-tab:active,
+  .chap-btn:active,
+  .pref-opt:active,
+  .filter-chip:active,
+  .jewel-card:active,
+  .spread-cover-btn:active {
+    transform: none !important;
+  }
 }
 
 @media (max-width: 680px) {

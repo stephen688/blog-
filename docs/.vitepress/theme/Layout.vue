@@ -6,15 +6,16 @@ import AmbientCanvas from './components/AmbientCanvas.vue'
 import SiteHeader from './components/SiteHeader.vue'
 import SiteFooter from './components/SiteFooter.vue'
 import CommandPalette from './components/CommandPalette.vue'
+import LinkPreviewCard from './components/LinkPreviewCard.vue'
 import ToastBar from './components/ToastBar.vue'
 import HomePage from './components/HomePage.vue'
 import PostsIndexPage from './components/PostsIndexPage.vue'
 import ArticlePage from './components/ArticlePage.vue'
-import ShelfPage from './components/ShelfPage.vue'
-import AboutPage from './components/AboutPage.vue'
-import MomentsPage from './components/MomentsPage.vue'
-import ProjectsPage from './components/ProjectsPage.vue'
 
+const ShelfPage = defineAsyncComponent(() => import('./components/ShelfPage.vue'))
+const AboutPage = defineAsyncComponent(() => import('./components/AboutPage.vue'))
+const MomentsPage = defineAsyncComponent(() => import('./components/MomentsPage.vue'))
+const ProjectsPage = defineAsyncComponent(() => import('./components/ProjectsPage.vue'))
 const ToolsPage = defineAsyncComponent(() => import('./components/ToolsPage.vue'))
 
 const { frontmatter, page } = useData()
@@ -54,6 +55,7 @@ onMounted(() => {
 
     <SiteFooter />
     <CommandPalette />
+    <LinkPreviewCard />
     <ToastBar />
   </div>
 </template>

@@ -11,12 +11,23 @@ import ToastBar from './components/ToastBar.vue'
 import HomePage from './components/HomePage.vue'
 import PostsIndexPage from './components/PostsIndexPage.vue'
 import ArticlePage from './components/ArticlePage.vue'
+import PageLoadingPulse from './components/PageLoadingPulse.vue'
+import { ASYNC_LOADERS } from './composables/prefetch'
 
-const ShelfPage = defineAsyncComponent(() => import('./components/ShelfPage.vue'))
-const AboutPage = defineAsyncComponent(() => import('./components/AboutPage.vue'))
-const MomentsPage = defineAsyncComponent(() => import('./components/MomentsPage.vue'))
-const ProjectsPage = defineAsyncComponent(() => import('./components/ProjectsPage.vue'))
-const ToolsPage = defineAsyncComponent(() => import('./components/ToolsPage.vue'))
+function lazyPage(loader: () => Promise<{ default: any }>) {
+  return defineAsyncComponent({
+    loader,
+    loadingComponent: PageLoadingPulse,
+    delay: 80
+  })
+}
+
+const ShelfPage = lazyPage(ASYNC_LOADERS.shelf)
+const AboutPage = lazyPage(ASYNC_LOADERS.about)
+const MomentsPage = lazyPage(ASYNC_LOADERS.moments)
+const TravelMapPage = lazyPage(ASYNC_LOADERS.map)
+const ProjectsPage = lazyPage(ASYNC_LOADERS.projects)
+const ToolsPage = lazyPage(ASYNC_LOADERS.tools)
 
 const { frontmatter, page } = useData()
 const { initThemeState } = useTheme()
@@ -39,6 +50,8 @@ onMounted(() => {
     <ShelfPage v-else-if="frontmatter.layout === 'shelf'" />
 
     <MomentsPage v-else-if="frontmatter.layout === 'moments'" />
+
+    <TravelMapPage v-else-if="frontmatter.layout === 'map'" />
 
     <ProjectsPage v-else-if="frontmatter.layout === 'projects'" />
 

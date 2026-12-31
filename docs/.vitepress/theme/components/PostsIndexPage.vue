@@ -29,6 +29,7 @@ const activeCat = ref<string>('all')
 const activeSort = ref<'newest' | 'hot' | 'oldest'>('newest')
 const activeView = ref<'excerpt' | 'chronicle'>('excerpt')
 const longOnly = ref(false)
+const filtersOpen = ref(false)
 const activeSeries = ref<string | null>(null)
 const activeTag = ref<string | null>(null)
 const activeMonth = ref<string | null>(null)
@@ -349,7 +350,18 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     <!-- Single 1px Hairline Utility Strip -->
     <nav class="utility-strip" aria-label="排序、版式与站内检索">
-      <div class="utility-left">
+      <button
+        type="button"
+        class="mobile-filters"
+        :class="{ 'is-active': longOnly || activeSort !== 'newest' }"
+        :aria-expanded="filtersOpen"
+        aria-controls="posts-filters"
+        @click="filtersOpen = !filtersOpen"
+      >
+        {{ filtersOpen ? '收起' : '筛选' }}
+        <span aria-hidden="true">{{ filtersOpen ? '−' : '+' }}</span>
+      </button>
+      <div id="posts-filters" class="utility-left" :class="{ 'is-open': filtersOpen }">
         <div class="tool-group" role="group" aria-label="排序方式">
           <button type="button" class="text-opt" :class="{ 'is-active': activeSort === 'newest' }" :aria-pressed="activeSort === 'newest'" @click="selectSort('newest')">最新</button>
           <span class="tool-dot" aria-hidden="true">·</span>
@@ -729,6 +741,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 .cat-tab-curve { position: absolute; bottom: 0; left: 0; right: 0; height: 6px; opacity: 0; transition: opacity 220ms var(--ease-out); pointer-events: none; }
 .cat-tab.is-active .cat-tab-curve { opacity: 1; }
 
+.mobile-filters { display: none; }
 .utility-strip {
   display: flex;
   align-items: center;
@@ -1079,9 +1092,23 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   .yohaku-head { gap: 18px; padding-bottom: 20px; }
   .cat-switch { gap: 18px; width: 100%; }
   .cat-tab { font-size: 0.98rem; }
-  .utility-strip { gap: 14px; }
-  .utility-right { width: 100%; justify-content: space-between; }
-  .inline-search { flex: 1; min-width: 140px; width: auto; }
+  .utility-strip {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+    padding: 8px 0;
+  }
+  .utility-right { grid-area: 1 / 1; gap: 10px; }
+  .utility-right .tool-sep { display: none; }
+  .mobile-filters { display: inline-flex; gap: 5px; align-items: center; grid-area: 1 / 2; }
+  .mobile-filters.is-active, .mobile-filters[aria-expanded="true"] { color: var(--accent); }
+  .utility-left { display: none; grid-column: 1 / -1; }
+  .utility-left.is-open { display: flex; }
+  .utility-strip button { min-height: 38px; }
+  .text-opt:not(.is-active), .long-toggle:not(.is-active), .mobile-filters,
+  .search-input::placeholder, .search-ico, .cat-tab:not(.is-active), .summary-btn { color: var(--text-secondary); }
+  .inline-search { flex: 1; min-width: 120px; width: auto; padding: 0 8px; background: var(--bg-surface); border-radius: 6px; }
+  .search-input { min-height: 38px; font-size: 16px; }
   .search-kbd { display: none; }
   .blog-layout { padding-top: 28px; }
   .pinned-post { padding: 2px 0 22px 16px; }

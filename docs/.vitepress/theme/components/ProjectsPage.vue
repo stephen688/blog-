@@ -11,10 +11,10 @@ interface ProjectShowcase {
   name: string
   tagline: string
   desc: string
+  layers: string[]
   points: string[]
   tags: string[]
   githubUrl: string
-  repoLabel: string
   cloneCmd: string
   articlePath?: string
   articleLabel?: string
@@ -101,11 +101,12 @@ function runAgentDemo() {
 const PROJECTS: ProjectShowcase[] = [
   {
     num: '01',
+    layers: ['视频解析', '知识检索', '笔记与自测'],
     kind: 'AI AGENT · FULL-STACK',
     status: '持续迭代',
     name: '问学 Agent',
     tagline: '面向大学生的多源 RAG 智能学习助手',
-    desc: '融合多源知识检索与视频理解能力，支持 B 站视频解析、字幕转写、关键帧识别与智能笔记生成，通过苏格拉底式对话和自定义出题构建完整学习闭环。',
+    desc: '把 B 站课程和课件放在一起检索。遇到难懂的推导，可以回看对应的板书，再用追问和自测检查自己是否真正理解。',
     points: [
       '支持 B 站长视频解析、字幕转写与关键帧画面提取',
       '多源 RAG 检索增强，自动生成结构化学习笔记',
@@ -113,18 +114,18 @@ const PROJECTS: ProjectShowcase[] = [
     ],
     tags: ['FastAPI', 'Vue 3', 'RAG', 'AI Agent'],
     githubUrl: 'https://github.com/stephen688/wenxue_agent',
-    repoLabel: 'stephen688 / wenxue_agent',
     cloneCmd: 'git clone https://github.com/stephen688/wenxue_agent.git',
     footLeft: 'FastAPI · Vue 3',
     footRight: 'Open Source'
   },
   {
     num: '02',
+    layers: ['多端接入', '语义检索', '社区互动'],
     kind: 'COMMUNITY · MULTI-END',
     status: '已交付',
     name: 'QuantaCommunity',
     tagline: 'Quanta 校园校友联络社区平台',
-    desc: '从 0 到 1 搭建的多端校园校友社区，完整包含微信小程序、Web 管理后台与 Java 后端服务，覆盖内容发布、AI 智能搜索、实时消息与个人主页等核心能力。',
+    desc: '在小程序里发动态、找校友、聊近况。即使想不起原帖的关键词，也可以用一句话搜索相关讨论。',
     points: [
       '微信小程序 + Vue 3 管理后台 + Spring Boot 三端协同',
       '集成 Spring AI，提供社区内容的语义检索与辅助交互',
@@ -132,7 +133,6 @@ const PROJECTS: ProjectShowcase[] = [
     ],
     tags: ['Spring Boot', 'Vue 3', '微信小程序', 'Spring AI'],
     githubUrl: 'https://github.com/stephen688/QuantaCommunity',
-    repoLabel: 'stephen688 / QuantaCommunity',
     cloneCmd: 'git clone https://github.com/stephen688/QuantaCommunity.git',
     articlePath: '/posts/vibe-coding-first-fullstack',
     articleLabel: '开发复盘 →',
@@ -141,11 +141,12 @@ const PROJECTS: ProjectShowcase[] = [
   },
   {
     num: '03',
+    layers: ['新生提问', '工具调用', '本地知识库'],
     kind: 'MCP SKILL · LOCAL-FIRST',
     status: '零服务器',
     name: 'GDUFS Skill',
     tagline: '广东外语外贸大学新生信息查询 Skill',
-    desc: '面向广外新生的开箱即用 Agent Skill，覆盖校区分布、专业培养、招生资讯与校园生活，内置结构化本地 JSON 知识库与 7 个查询工具，无需部署任何后端服务器即可运行。',
+    desc: '“我的专业在哪个校区？” 广外新生可以直接向 Agent 提问，从本地资料中查找专业、招生与校园生活信息。',
     points: [
       '覆盖校区、专业、招生与校园生活高频新生问题',
       '封装 7 个确定性本地查询工具，减少大模型幻觉',
@@ -153,7 +154,6 @@ const PROJECTS: ProjectShowcase[] = [
     ],
     tags: ['Node.js', 'MCP Skill', 'JSON', 'Agent'],
     githubUrl: 'https://github.com/stephen688/GDUFS_skill',
-    repoLabel: 'stephen688 / GDUFS_skill',
     cloneCmd: 'git clone https://github.com/stephen688/GDUFS_skill.git',
     articlePath: '/posts/ai-skill-deep-dive',
     articleLabel: '相关文章 →',
@@ -161,6 +161,30 @@ const PROJECTS: ProjectShowcase[] = [
     footRight: 'Zero Server'
   }
 ]
+
+const selections = ref(PROJECTS.map(() => 0))
+function layerIndex(index: number) {
+  return index === 0 && demoStep.value >= 0 ? demoStep.value : selections.value[index]
+}
+
+function inspectLayer(index: number, layer: number) {
+  if (index === 0 && demoStep.value >= 0) selectAgentDemoStep(layer)
+  selections.value[index] = layer
+}
+
+function tiltStack(e: PointerEvent) {
+  if (e.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const el = e.currentTarget as HTMLElement
+  const rect = el.getBoundingClientRect()
+  el.style.setProperty('--turn', ((e.clientX - rect.left) / rect.width - .5) * 24 + 'deg')
+  el.style.setProperty('--pitch', ((e.clientY - rect.top) / rect.height - .5) * 14 + 'deg')
+}
+
+function resetStack(e: PointerEvent) {
+  const style = (e.currentTarget as HTMLElement).style
+  style.removeProperty('--turn')
+  style.removeProperty('--pitch')
+}
 
 onMounted(() => {
   if (!inBrowser || !rootRef.value) return
@@ -196,7 +220,7 @@ onUnmounted(() => {
     <header class="masthead">
       <div>
         <h1 class="masthead-title">项目</h1>
-        <p class="masthead-sub">把零散的想法落成能跑起来的产品。</p>
+        <p class="masthead-sub">从学习助手到校园社区，点选图层查看每一步。</p>
       </div>
       <div class="masthead-meta num">0{{ PROJECTS.length }} 个开源项目</div>
     </header>
@@ -208,32 +232,21 @@ onUnmounted(() => {
         class="project-spread reveal"
         :class="{ 'is-in': idx === 0 }"
       >
-        <div class="project-rail">
-          <div class="proj-num-lg num">{{ proj.num }}</div>
-          <div class="proj-repo-label">{{ proj.repoLabel }}</div>
-          <div class="proj-status">
-            <span class="status-dot" aria-hidden="true" />
-            <span>{{ proj.status }}</span>
-          </div>
-          <div class="proj-rail-meta">
-            <span>{{ proj.footLeft }}</span>
-            <span>{{ proj.footRight }}</span>
-          </div>
-        </div>
-
         <div class="project-info">
           <div class="project-eyebrow">
+            <span class="proj-num-lg">{{ proj.num }}</span>
             <span class="proj-kind">{{ proj.kind }}</span>
+            <span class="proj-status"><span class="status-dot" aria-hidden="true" />{{ proj.status }}</span>
           </div>
-
           <h2 class="project-name">{{ proj.name }}</h2>
           <div class="project-tagline">{{ proj.tagline }}</div>
           <p class="project-desc">{{ proj.desc }}</p>
 
-          <ul class="project-points">
-            <li v-for="pt in proj.points" :key="pt">{{ pt }}</li>
-          </ul>
-
+          <div class="layer-picker" role="group" :aria-label="proj.name + ' 功能分层'">
+            <button v-for="(label, i) in proj.layers" :key="label" type="button"
+              :aria-pressed="layerIndex(idx) === i" @click="inspectLayer(idx, i)">{{ label }}</button>
+          </div>
+          <p class="layer-note" aria-live="polite">{{ proj.points[layerIndex(idx)] }}</p>
           <div class="project-tags">
             <span v-for="t in proj.tags" :key="t" class="proj-tag">{{ t }}</span>
           </div>
@@ -270,12 +283,12 @@ onUnmounted(() => {
               <span class="agent-demo-source">预置输入：{{ WENXUE_DEMO_SOURCE }}</span>
               <button type="button" class="agent-demo-close" @click="selectAgentDemoStep(-1)">收起</button>
             </div>
-            <div class="agent-demo-steps" role="tablist" aria-label="样例流水线步骤">
+            <div class="agent-demo-steps" role="group" aria-label="样例流水线步骤">
               <button
                 v-for="(st, si) in WENXUE_DEMO_STEPS"
                 :key="st.code"
                 type="button"
-                class="agent-step-tab"
+                class="agent-step-tab" :aria-pressed="demoStep === si"
                 :class="{ 'is-active': demoStep === si, 'is-done': demoStep > si }"
                 @click="selectAgentDemoStep(si)"
               >
@@ -285,6 +298,54 @@ onUnmounted(() => {
             <p class="agent-demo-output">{{ WENXUE_DEMO_STEPS[demoStep].output }}</p>
           </div>
         </div>
+        <figure class="assembly">
+          <div class="model" @pointermove="tiltStack" @pointerleave="resetStack">
+            <div class="stack">
+              <button v-for="(label, i) in proj.layers" :key="label" type="button"
+                class="plate" :style="{ '--i': i }" :aria-pressed="layerIndex(idx) === i"
+                :aria-label="proj.name + ' · ' + label" @click="inspectLayer(idx, i)">
+                <svg viewBox="0 0 200 172" fill="none" stroke="currentColor" stroke-width="2.3"
+                  stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 24V12h12m152 0h12v12M12 148v12h12m152 0h12v-12" stroke-width="1.2"/>
+                  <g v-if="i === 0 && idx === 0">
+                    <rect x="38" y="31" width="124" height="88" rx="10"/>
+                    <path d="M90 54v42l32-21z" fill="currentColor"/>
+                    <path d="M42 135h116M42 138h48" /><circle cx="90" cy="135" r="5" fill="currentColor"/>
+                  </g>
+                  <g v-else-if="i === 0 && idx === 1">
+                    <path d="M48 40h74q10 0 10 10v44q0 10-10 10H78l-24 18v-18h-6q-10 0-10-10V50q0-10 10-10Z"/>
+                    <path d="M144 69h12q9 0 9 9v38q0 9-9 9h-5v16l-21-16H94q-8 0-8-9M59 63h51m-51 17h32"/>
+                  </g>
+                  <g v-else-if="i === 0">
+                    <rect x="36" y="32" width="128" height="104" rx="10"/>
+                    <path d="M36 55h128M50 44h1m10 0h1m10 0h1M65 78l17 15-17 15m31 0h33" stroke-width="4"/>
+                  </g>
+                  <g v-else-if="i === 1">
+                    <rect x="65" y="50" width="70" height="72" rx="8" />
+                    <path v-for="n in 4" :key="n" d="M87 50V29h-8m21 21V16m13 34V29h8" :transform="'rotate(' + n*90 + ' 100 86)'"/>
+                    <path v-if="idx === 2" d="M94 73 81 86l13 13m12-26 13 13-13 13"/>
+                    <g v-else><circle cx="96" cy="82" r="15"/><path d="m107 93 13 13"/></g>
+                  </g>
+                  <g v-else-if="idx === 0">
+                    <path d="M46 48v90h92M60 32h91v94H60zM76 57h56M76 76h42M76 98l8 8 14-14"/>
+                  </g>
+                  <g v-else-if="idx === 1">
+                    <path d="M65 62 86 75m27 0 22-13m-35 39v22M56 78l24 39m64-39-24 39"/>
+                    <circle v-for="[x,y] in [[50,54],[150,54],[100,85],[100,136]]" :key="x+'-'+y" :cx="x" :cy="y" r="16"/>
+                  </g>
+                  <g v-else>
+                    <ellipse cx="100" cy="41" rx="52" ry="16"/>
+                    <path d="M48 41v87c0 22 104 22 104 0V41M48 70c0 22 104 22 104 0M48 99c0 22 104 22 104 0"/>
+                  </g>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <figcaption>
+            <span>{{ proj.footLeft }}</span>
+            <span>{{ proj.footRight }}</span>
+          </figcaption>
+        </figure>
       </article>
     </div>
 
@@ -317,18 +378,6 @@ onUnmounted(() => {
   transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out);
 }
 .reveal.is-in { opacity: 1; transform: translateY(0); }
-
-.spot-card { position: relative; overflow: hidden; }
-.spot-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), var(--accent-spot), transparent 68%);
-  transition: opacity 260ms var(--ease-out);
-}
-.spot-card:hover::before { opacity: 1; }
 
 .masthead {
   display: flex;
@@ -367,46 +416,18 @@ onUnmounted(() => {
 }
 .project-spread {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 44px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 7%;
+  align-items: center;
   padding-bottom: 56px;
   border-bottom: 1px solid var(--line-soft);
 }
 .project-spread:last-child { padding-bottom: 12px; border-bottom: none; }
 
-.project-rail {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 4px;
-}
 .proj-num-lg {
-  font-family: var(--font-serif);
-  font-size: 2.1rem;
-  font-weight: 500;
-  line-height: 1;
+  font: 500 1.15rem/1 var(--font-mono);
   color: var(--accent);
-  letter-spacing: -0.02em;
 }
-.proj-repo-label {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-  word-break: break-word;
-}
-.proj-rail-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin-top: 4px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line-soft);
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: var(--text-muted);
-}
-
 .project-eyebrow {
   display: flex;
   align-items: center;
@@ -482,7 +503,7 @@ onUnmounted(() => {
 
 .project-name {
   font-family: var(--font-serif);
-  font-size: clamp(1.55rem, 2.6vw, 1.92rem);
+  font-size: clamp(1.7rem, 3vw, 2.3rem);
   font-weight: 500;
   letter-spacing: -0.015em;
   line-height: 1.25;
@@ -502,21 +523,11 @@ onUnmounted(() => {
   margin-bottom: 20px;
 }
 
-.project-points {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 22px;
-  padding-left: 14px;
-  border-left: 1.5px solid var(--line-accent);
-}
-.project-points li {
-  font-size: 0.87rem;
-  color: var(--text-secondary);
-  line-height: 1.65;
-}
-
+.layer-picker { display: flex; gap: 20px; border-bottom: 1px solid var(--line); }
+.layer-picker button { min-height: 38px; font-size: .88rem; color: var(--text-secondary); }
+.layer-picker button:hover { color: var(--text); }
+.layer-picker button[aria-pressed="true"] { color: var(--accent); box-shadow: inset 0 -1px var(--accent); }
+.layer-note { margin: 10px 0 18px; font-size: .9rem; color: var(--text-secondary); min-height: 3.4em; }
 .project-tags {
   display: flex;
   flex-wrap: wrap;
@@ -580,180 +591,74 @@ onUnmounted(() => {
 }
 .btn-mono { font-family: var(--font-mono); font-size: 0.76rem; }
 
-.blueprint-card {
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background-color: var(--bg-surface);
-  background-image:
-    linear-gradient(var(--bp-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--bp-grid) 1px, transparent 1px);
-  background-size: 24px 24px;
-  padding: 22px 24px 24px;
-  box-shadow: var(--shadow-whisper);
-  transition: border-color 240ms var(--ease-out), transform 280ms var(--ease-out), box-shadow 260ms var(--ease-out);
+/* Three physical planes. The tab row provides the same controls outside perspective. */
+.assembly { min-width: 0; }
+.model {
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 400px;
+  margin: auto;
+  perspective: 1050px;
+  aspect-ratio: 1.12;
+  isolation: isolate;
 }
-.project-spread:hover .blueprint-card {
-  border-color: var(--line-accent);
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-float);
+.model::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, var(--text-muted) .7px, transparent 1px) center / 15px 15px;
+  mask-image: radial-gradient(ellipse, #0006 38%, transparent 75%);
 }
-.bp-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 14px;
-  margin-bottom: 18px;
-  border-bottom: 1px solid var(--line-soft);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--text-muted);
+.stack {
+  position: relative;
+  width: 54%;
+  aspect-ratio: 200 / 172;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(62deg + var(--pitch, 0deg))) rotateZ(calc(-34deg + var(--turn, 0deg)));
+  transition: transform 340ms var(--ease-out);
 }
-.bp-repo { color: var(--text-secondary); }
-.bp-head-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+.plate {
+  position: absolute;
+  inset: 0;
+  border: 1px solid currentColor;
+  border-radius: 8%;
+  background: color-mix(in srgb, var(--bg-surface) 93%, transparent);
+  color: color-mix(in srgb, var(--text) 60%, var(--bg));
+  transform-style: preserve-3d;
+  --depth: calc((1 - var(--i)) * 28cqw);
+  transform: translateZ(var(--depth));
+  transition: transform 380ms var(--ease-out), color 200ms var(--ease-out), background-color 220ms var(--ease-out);
 }
-.bp-demo-btn {
-  padding: 2px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--line-accent);
-  background: var(--accent-soft);
+.plate::before, .plate::after {
+  position: absolute;
+  content: "";
+  inset: -1px;
+  border: 1px solid currentColor;
+  border-radius: inherit;
+  transform: translateZ(-7px);
+  opacity: .5;
+}
+.plate::before { transform: translateZ(-3.5px); opacity: .22; }
+.plate svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+.plate[aria-pressed="true"] {
   color: var(--accent);
-  font-family: var(--font-sans);
-  font-size: 0.72rem;
-  transition: opacity 160ms var(--ease-out), transform 140ms var(--ease-out);
+  background-color: color-mix(in srgb, var(--accent) 10%, var(--bg-surface));
 }
-.bp-demo-btn:hover { opacity: 0.84; }
-.bp-demo-btn:active { transform: scale(0.96); }
-.bp-demo-source {
+.plate:focus-visible { color: var(--accent); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .plate:hover { color: var(--accent); transform: translateZ(calc(var(--depth) + 8px)); }
+}
+.assembly figcaption {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px dashed var(--line);
-  font-size: 0.76rem;
+  justify-content: space-between;
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
   color: var(--text-secondary);
+  font: .77rem/1.55 var(--font-mono);
 }
-.bp-demo-tag {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  color: var(--accent);
-  flex-shrink: 0;
-}
-.bp-demo-input {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.bp-badge {
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--accent);
-  font-size: 0.68rem;
-}
-.bp-flow { display: flex; flex-direction: column; gap: 10px; }
-.bp-layer {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg);
-  padding: 12px 14px;
-  transition: border-color 220ms var(--ease-out), background-color 220ms var(--ease-out);
-}
-.bp-layer.is-interactive { cursor: pointer; }
-.bp-layer.is-demo-active {
-  border-color: var(--accent);
-  background: var(--accent-tint);
-}
-.bp-layer.is-demo-done {
-  border-color: var(--line-accent);
-}
-.project-spread:hover .bp-layer.is-core { border-color: var(--line-accent); }
-.bp-layer-label {
-  font-family: var(--font-mono);
-  font-size: 0.67rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-bottom: 7px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.bp-layer.is-core .bp-layer-label,
-.bp-layer.is-demo-active .bp-layer-label { color: var(--accent); }
-.bp-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-.bp-pill {
-  font-size: 0.77rem;
-  color: var(--text-prose);
-  padding: 3px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--line-soft);
-  background: var(--bg-surface);
-}
-.bp-connector {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 14px;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  opacity: 0.7;
-  transition: color 200ms var(--ease-out), opacity 200ms var(--ease-out);
-}
-.bp-connector.is-demo-active {
-  color: var(--accent);
-  opacity: 1;
-}
-.bp-demo-out {
-  margin-top: 12px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--line-accent);
-  border-left: 2px solid var(--accent);
-  background: var(--bg);
-}
-.bp-demo-out-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 5px;
-}
-.bp-demo-step-name {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--accent);
-}
-.bp-demo-clear {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  transition: color 140ms var(--ease-out);
-}
-.bp-demo-clear:hover { color: var(--text); }
-.bp-demo-out-text {
-  font-size: 0.82rem;
-  line-height: 1.62;
-  color: var(--text-secondary);
-}
-.bp-foot {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line-soft);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--text-muted);
-}
-
 .more-strip {
   margin-top: 56px;
   padding: 20px 24px;
@@ -784,29 +689,30 @@ onUnmounted(() => {
   .btn-primary-link { transition: none !important; }
 }
 
-@media (max-width: 900px) {
-  .project-spread {
-    grid-template-columns: 1fr;
-    gap: 18px;
-  }
-  .project-rail {
-    flex-direction: row;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 10px 16px;
-  }
-  .proj-rail-meta {
-    flex-direction: row;
-    gap: 12px;
-    margin-top: 0;
-    padding-top: 0;
-    border-top: none;
-  }
+@media (max-width: 820px) {
+  .project-spread { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .project-info { display: contents; }
+  .project-eyebrow { margin: 0; }
+  .project-name { margin: -6px 0 0; }
+  .project-tagline { margin: -12px 0 0; }
+  .assembly { grid-row: 4; }
+  .project-desc, .project-tags, .layer-note { margin: 0; }
+  .layer-note { min-height: 0; }
+  .model { max-width: 320px; }
+  .assembly figcaption { display: none; }
 }
-
+@media (prefers-reduced-motion: reduce) {
+  .stack, .plate { transition: none; }
+}
+@media (max-width: 680px) {
+  .project-spread:has(.agent-demo-inline) .assembly { grid-row: 6; }
+  .project-spread .project-actions { grid-row: 4; gap: 8px; }
+  .agent-demo-inline { grid-row: 5; }
+  .assembly { grid-row: 5; }
+}
 @media (max-width: 640px) {
   .projects-main { padding: 92px 20px 60px; }
-  .masthead { flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 40px; }
+  .masthead { flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 28px; padding-bottom: 18px; }
   .projects-list { gap: 44px; }
   .project-spread { padding-bottom: 44px; }
   .btn-primary-link, .btn-subtle { padding: 7px 12px; font-size: 0.8rem; }

@@ -15,9 +15,10 @@ const { hasVisitedList, markVisitedList } = useReading()
 const activeType = ref<'book' | 'series'>('book')
 const activeChapter = ref(0)
 const activeSort = ref<'rank' | 'rating' | 'hue'>('rank')
-const activeLayout = ref<'desk' | 'chronicle'>('desk')
+const activeLayout = ref<'desk' | 'chronicle' | 'bookshelf'>('bookshelf')
 const leadId = ref<string | null>(null)
 const randomSpotlightId = ref<string | null>(null)
+
 const modalId = ref<string | null>(null)
 const modalRef = ref<HTMLElement | null>(null)
 const likedMap = ref<Record<string, boolean>>({})
@@ -52,6 +53,51 @@ const trioItems = computed<ShelfItem[]>(() => chapterItems.value.slice(0, 4))
 
 const modalIndex = computed(() => (modalId.value ? sortedList.value.findIndex((x) => x.id === modalId.value) : -1))
 const modalItem = computed<ShelfItem | null>(() => (modalIndex.value >= 0 ? sortedList.value[modalIndex.value] : null))
+
+/* Bookshelf 3rd view helpers: split current chapter into two wooden shelves */
+const bookshelfRows = computed<ShelfItem[][]>(() => {
+  const items = chapterItems.value
+  const mid = Math.ceil(items.length / 2)
+  return [items.slice(0, mid), items.slice(mid)].filter((r) => r.length > 0)
+})
+
+// The original covers are already packaged in public/covers.
+function coverUrl(item: ShelfItem) {
+  return withBase(item.cover.replace(/^https:\/\/raw\.githubusercontent\.com\/stephen688\/blog-images\/refs\/heads\/main\/images\/blog-v2-covers-/, '/covers/'))
+}
+
+// Horizontal crop boundaries on the 1536px binding texture, excluding black seams.
+const bindingCuts = [2, 163, 323, 475, 616, 773, 923, 1091, 1237, 1390, 1535]
+const bindingOrder = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 8, 5, 4, 6, 1, 7, 3, 0, 9, 2]
+function spineDimensions(item: ShelfItem) {
+  const slot = bindingOrder[(item.rank - 1 + (item.type === 'series' ? 7 : 0)) % bindingOrder.length]
+  const left = bindingCuts[slot] + 2
+  const width = bindingCuts[slot + 1] - 2 - left
+  const seed = (item.rank * 37) % 29
+  const pale = slot === 3 || slot === 5
+  return {
+    '--shorter': item.type === 'book' ? seed * 1.36 + 'px' : '0px',
+    '--weight': 0.72 + (seed % 8) / 12,
+    '--cloth-size': 153600 / width + '%',
+    '--cloth-x': left * 100 / (1536 - width) + '%',
+    '--ink': pale ? '#291e14' : '#fff0cb',
+    '--imprint': pale ? '0 1px 1px #fff5' : '0 1px 2px #160900',
+    '--cover': 'url("' + coverUrl(item) + '")'
+  }
+}
+
+function previewSpine(item: ShelfItem, event: PointerEvent | FocusEvent) {
+  if (event instanceof PointerEvent ? event.pointerType !== 'mouse' : !(event.target as HTMLElement).matches(':focus-visible')) return
+  leadId.value = item.id
+}
+
+function onSpineClick(item: ShelfItem) {
+  if (focusedLead.value?.id !== item.id) {
+    leadId.value = item.id
+    return
+  }
+  openModal(item)
+}
 
 function loadLikes() {
   if (!inBrowser) return
@@ -129,7 +175,7 @@ function pickRandom() {
   activeChapter.value = targetChapter
   leadId.value = item.id
   randomSpotlightId.value = item.id
-  showToast(`随机停在：${item.title}（${CHAPTER_NAMES[targetChapter]}）· 点击封面进入手帐`)
+  showToast(`随机停在：${item.title}（${CHAPTER_NAMES[targetChapter]}）· 点封面翻阅手帐`)
   if (inBrowser) {
     nextTick(() => {
       const targetEl = document.querySelector<HTMLElement>(`[data-shelf-id="${item.id}"]`)
@@ -149,7 +195,7 @@ function pad2(n: number) {
 function onKeydown(e: KeyboardEvent) {
   if (e.metaKey || e.ctrlKey || e.altKey) return
   const tag = (document.activeElement as HTMLElement | null)?.tagName || ''
-  if (['INPUT', 'TEXTAREA'].includes(tag)) return
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || (document.activeElement as HTMLElement)?.isContentEditable) return
 
   if (modalId.value) {
     if (e.key === 'Tab' && modalRef.value) {
@@ -188,6 +234,9 @@ function onKeydown(e: KeyboardEvent) {
   } else if (e.key === '2') {
     activeLayout.value = 'chronicle'
     showToast('已切换为「编年」手帐流')
+  } else if (e.key === '3') {
+    activeLayout.value = 'bookshelf'
+    showToast('已切换为「书架」书脊陈列')
   } else if (e.key.toLowerCase() === 'r') {
     pickRandom()
   }
@@ -222,7 +271,7 @@ onUnmounted(() => {
     <header class="yohaku-head">
       <div class="head-left">
         <h1 class="page-title">书剧志</h1>
-        <p class="page-sub">读过的纸页与看过的长剧，留白处记下余味。收录豆瓣高分书单与剧集各百部，分五卷陈列。</p>
+        <p class="page-sub">豆瓣高分书籍与剧集，各收一百部，分五卷陈列。</p>
       </div>
 
       <div class="type-switch" role="tablist" aria-label="档案类别">
@@ -276,19 +325,21 @@ onUnmounted(() => {
 
       <div class="index-tools">
         <div class="tool-group" role="group" aria-label="排序方式">
-          <button type="button" class="text-opt" :class="{ 'is-active': activeSort === 'rank' }" @click="activeSort = 'rank'">榜单</button>
+          <button type="button" class="text-opt" :aria-pressed="activeSort === 'rank'" :class="{ 'is-active': activeSort === 'rank' }" @click="activeSort = 'rank'">榜单</button>
           <span>·</span>
-          <button type="button" class="text-opt" :class="{ 'is-active': activeSort === 'rating' }" @click="activeSort = 'rating'">评分</button>
+          <button type="button" class="text-opt" :aria-pressed="activeSort === 'rating'" :class="{ 'is-active': activeSort === 'rating' }" @click="activeSort = 'rating'">评分</button>
           <span>·</span>
-          <button type="button" class="text-opt" :class="{ 'is-active': activeSort === 'hue' }" @click="activeSort = 'hue'">色相</button>
+          <button type="button" class="text-opt" :aria-pressed="activeSort === 'hue'" :class="{ 'is-active': activeSort === 'hue' }" @click="activeSort = 'hue'">色相</button>
         </div>
 
         <span class="tool-sep" aria-hidden="true" />
 
         <div class="tool-group" role="group" aria-label="陈列版式">
-          <button type="button" class="text-opt" :class="{ 'is-active': activeLayout === 'desk' }" @click="activeLayout = 'desk'">案台</button>
+          <button type="button" class="text-opt" :aria-pressed="activeLayout === 'desk'" :class="{ 'is-active': activeLayout === 'desk' }" @click="activeLayout = 'desk'">案台</button>
           <span>·</span>
-          <button type="button" class="text-opt" :class="{ 'is-active': activeLayout === 'chronicle' }" @click="activeLayout = 'chronicle'">编年</button>
+          <button type="button" class="text-opt" :aria-pressed="activeLayout === 'chronicle'" :class="{ 'is-active': activeLayout === 'chronicle' }" @click="activeLayout = 'chronicle'">编年</button>
+          <span>·</span>
+          <button type="button" class="text-opt" :aria-pressed="activeLayout === 'bookshelf'" :class="{ 'is-active': activeLayout === 'bookshelf' }" @click="activeLayout = 'bookshelf'">书架</button>
         </div>
 
         <span class="tool-sep" aria-hidden="true" />
@@ -307,12 +358,12 @@ onUnmounted(() => {
           <div class="lead-cover-wrap" role="button" tabindex="0" @click="openModal(focusedLead)" @keydown.enter="openModal(focusedLead)">
             <div v-if="focusedLead.type === 'book'" class="y-book">
               <div class="y-book-front">
-                <img v-if="focusedLead.cover" :src="withBase(focusedLead.cover)" :alt="focusedLead.title" class="cover-img" loading="eager" />
+                <img v-if="focusedLead.cover" :src="coverUrl(focusedLead)" :alt="focusedLead.title" class="cover-img" loading="eager" />
               </div>
               <div class="y-book-pages" aria-hidden="true" />
             </div>
             <div v-else class="y-poster">
-              <img v-if="focusedLead.cover" :src="withBase(focusedLead.cover)" :alt="focusedLead.title" class="cover-img" loading="eager" />
+              <img v-if="focusedLead.cover" :src="coverUrl(focusedLead)" :alt="focusedLead.title" class="cover-img" loading="eager" />
             </div>
           </div>
 
@@ -366,7 +417,7 @@ onUnmounted(() => {
             @click="leadId = item.id"
           >
             <div class="trio-thumb">
-              <img v-if="item.cover" :src="withBase(item.cover)" :alt="item.title" loading="eager" />
+              <img v-if="item.cover" :src="coverUrl(item)" :alt="item.title" loading="eager" />
             </div>
             <div class="trio-text">
               <div class="trio-top">
@@ -405,12 +456,12 @@ onUnmounted(() => {
             <div class="jewel-object">
               <div v-if="item.type === 'book'" class="y-book">
                 <div class="y-book-front">
-                  <img v-if="item.cover" :src="withBase(item.cover)" :alt="item.title" class="cover-img" loading="lazy" />
+                  <img v-if="item.cover" :src="coverUrl(item)" :alt="item.title" class="cover-img" loading="lazy" />
                 </div>
                 <div class="y-book-pages" aria-hidden="true" />
               </div>
               <div v-else class="y-poster">
-                <img v-if="item.cover" :src="withBase(item.cover)" :alt="item.title" class="cover-img" loading="lazy" />
+                <img v-if="item.cover" :src="coverUrl(item)" :alt="item.title" class="cover-img" loading="lazy" />
               </div>
             </div>
             <div class="jewel-meta">
@@ -434,7 +485,7 @@ onUnmounted(() => {
     </section>
 
     <!-- VIEW B: YOHAKU CHRONICLE STREAM (720px Narrow Literary Column) -->
-    <section v-else class="yohaku-stage" :class="{ 'is-revisit': skipReveal }" aria-live="polite">
+    <section v-else-if="activeLayout === 'chronicle'" class="yohaku-stage" :class="{ 'is-revisit': skipReveal }" aria-live="polite">
       <div class="chronicle-wrap">
         <article
           v-for="item in chapterItems"
@@ -447,12 +498,12 @@ onUnmounted(() => {
           <div class="ch-cover" role="button" tabindex="0" @click="openModal(item)" @keydown.enter="openModal(item)">
             <div v-if="item.type === 'book'" class="y-book">
               <div class="y-book-front">
-                <img v-if="item.cover" :src="withBase(item.cover)" :alt="item.title" class="cover-img" loading="lazy" />
+                <img v-if="item.cover" :src="coverUrl(item)" :alt="item.title" class="cover-img" loading="lazy" />
               </div>
               <div class="y-book-pages" aria-hidden="true" />
             </div>
             <div v-else class="y-poster">
-              <img v-if="item.cover" :src="withBase(item.cover)" :alt="item.title" class="cover-img" loading="lazy" />
+              <img v-if="item.cover" :src="coverUrl(item)" :alt="item.title" class="cover-img" loading="lazy" />
             </div>
           </div>
 
@@ -496,6 +547,63 @@ onUnmounted(() => {
         </nav>
       </div>
     </section>
+
+    <!-- Keep the hit areas fixed while the bindings move in depth. -->
+    <section v-else-if="focusedLead" class="yohaku-stage bookshelf-stage" :class="{ 'is-revisit': skipReveal }">
+      <div class="bookshelf-cabinet" :style="{
+        '--cabinet': 'url(&quot;' + withBase('/shelf/walnut.webp') + '&quot;)',
+        '--bindings': 'url(&quot;' + withBase('/shelf/bindings.webp') + '&quot;)'
+      }">
+        <div v-for="(row, rowIdx) in bookshelfRows" :key="rowIdx" class="shelf-tier">
+          <button
+            v-for="item in row"
+            :key="item.id"
+            type="button"
+            class="book-spine"
+            :class="{ 'is-pulled': focusedLead.id === item.id, 'is-series': item.type === 'series' }"
+            :data-shelf-id="item.id"
+            :style="spineDimensions(item)"
+            :aria-label="item.title + ' · ' + item.rating.toFixed(1) + ' 分'"
+            :aria-pressed="focusedLead.id === item.id"
+            @pointerenter="previewSpine(item, $event)"
+            @focus="previewSpine(item, $event)"
+            @click="onSpineClick(item)"
+          >
+            <span class="binding">
+              <span class="spine-num">{{ pad2(item.rank) }}</span>
+              <span class="spine-title">{{ item.title }}</span>
+              <svg viewBox="0 0 22 22" class="imprint" fill="none" stroke="currentColor" aria-hidden="true">
+                <path v-if="item.rank % 3 === 1" d="M11 2 20 11 11 20 2 11ZM11 5v12M5 11h12M8 8l6 6m0-6-6 6"/>
+                <path v-else-if="item.rank % 3 === 2" d="M3 4q5-1 8 3 3-4 8-3v13q-5-1-8 2-3-3-8-2ZM11 7v12M6 7v7m10-7v7"/>
+                <path v-else d="M11 20V3M5 10l6-8 6 8M3 15l8-8 8 8M3 19l8-7 8 7"/>
+              </svg>
+            </span>
+          </button>
+        </div>
+      </div>
+      <aside class="shelf-inspector" :style="{ '--wash-rgb': focusedLead.washRgb }">
+        <button type="button" class="insp-cover" :class="{ 'is-series': activeType === 'series' }"
+          :aria-label="'翻阅《' + focusedLead.title + '》手帐'" @click="openModal(focusedLead)">
+          <span class="volume" :key="focusedLead.id">
+            <span class="fore-edge" /><span class="head-edge" />
+            <img :src="coverUrl(focusedLead)" alt="" fetchpriority="high" />
+          </span>
+        </button>
+        <div class="insp-body">
+          <div class="insp-eyebrow">No.{{ pad2(focusedLead.rank) }}　·　豆瓣 {{ focusedLead.rating.toFixed(1) }}</div>
+          <h2 class="insp-title" aria-live="polite">{{ focusedLead.title }}</h2>
+          <p class="insp-creator">{{ focusedLead.creator }}<template v-if="focusedLead.year"> · {{ focusedLead.year }}</template></p>
+          <p v-if="focusedLead.quote && activeType === 'book'" class="insp-quote">{{ focusedLead.quote }}</p>
+          <button type="button" class="insp-open-btn" @click="openModal(focusedLead)">翻阅手帐 →</button>
+        </div>
+      </aside>
+
+      <nav class="chapter-pager" aria-label="卷册翻页">
+        <button type="button" class="chapter-turn-btn" :disabled="activeChapter <= 0" @click="switchChapter(activeChapter - 1)">← 上一卷</button>
+        <span class="chapter-indicator">{{ CHAPTER_NAMES[activeChapter] }} / 卷五</span>
+        <button type="button" class="chapter-turn-btn" :disabled="activeChapter >= CHAPTER_NAMES.length - 1" @click="switchChapter(activeChapter + 1)">下一卷 →</button>
+      </nav>
+    </section>
   </main>
 
   <!-- YOHAKU DETAIL MODAL (Desktop Centered Modal / Mobile Bottom Sheet) -->
@@ -516,12 +624,12 @@ onUnmounted(() => {
           <div class="modal-cover-col">
             <div v-if="modalItem.type === 'book'" class="y-book">
               <div class="y-book-front">
-                <img v-if="modalItem.cover" :src="withBase(modalItem.cover)" :alt="modalItem.title" class="cover-img" />
+                <img v-if="modalItem.cover" :src="coverUrl(modalItem)" :alt="modalItem.title" class="cover-img" />
               </div>
               <div class="y-book-pages" aria-hidden="true" />
             </div>
             <div v-else class="y-poster">
-              <img v-if="modalItem.cover" :src="withBase(modalItem.cover)" :alt="modalItem.title" class="cover-img" />
+              <img v-if="modalItem.cover" :src="coverUrl(modalItem)" :alt="modalItem.title" class="cover-img" />
             </div>
           </div>
 
@@ -811,6 +919,224 @@ onUnmounted(() => {
 }
 .chronicle-row:hover {
   background: radial-gradient(420px circle at 10% 50%, rgba(var(--wash-rgb, 207, 162, 95), 0.1), transparent 72%), var(--chronicle-hover);
+}
+
+/* The ledges align with the walnut texture. Each binding moves independently. */
+.bookshelf-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 31%;
+  column-gap: 7%;
+  align-items: center;
+  padding-top: 32px;
+}
+.bookshelf-stage .chapter-pager { grid-column: 1 / -1; margin-top: 32px; }
+.bookshelf-cabinet {
+  position: relative;
+  height: clamp(496px, 52vw, 552px);
+  border-radius: 2px;
+  box-shadow: var(--shadow-whisper);
+  background: #412716 var(--cabinet) center / 100% 100% no-repeat;
+}
+.shelf-tier {
+  display: flex;
+  align-items: end;
+  position: absolute;
+  height: 42%;
+  bottom: 52.2%;
+  inset-inline: 3.45%;
+  isolation: isolate;
+}
+.shelf-tier + .shelf-tier { bottom: 4.8%; }
+.book-spine {
+  position: relative;
+  height: calc(100% - var(--shorter));
+  min-width: 0;
+  flex: var(--weight) 1 0;
+  perspective: 620px;
+  border-radius: 4px;
+  background: #1f1109;
+  box-shadow: 4px -5px 11px #190c0680, 1px 2px 2px #180904a3;
+}
+.binding {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0 14px;
+  border-radius: 12% 12% 8% 8% / 3% 3% 2% 2%;
+  background:
+    linear-gradient(180deg, #13090138, transparent 28%, transparent 78%, #140c0433),
+    var(--bindings) var(--cloth-x) 50% / var(--cloth-size) 101% no-repeat;
+  color: var(--ink);
+  text-shadow: var(--imprint);
+  box-shadow: inset 0 -3px 4px #0004, inset 1px 0 1px #ffeec040;
+  transform-style: preserve-3d;
+  transition: transform 360ms var(--ease-out), box-shadow 360ms var(--ease-out);
+  pointer-events: none;
+}
+.binding::before, .binding::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  transform-origin: top left;
+  backface-visibility: hidden;
+}
+.binding::before {
+  height: 100%;
+  width: 54px;
+  left: 99%;
+  transform: rotateY(90deg);
+  background: linear-gradient(90deg,#0007,#000a), var(--cover) left center / auto 100%;
+}
+.binding::after {
+  height: 54px;
+  width: 94%;
+  left: 3%;
+  background: repeating-linear-gradient(90deg, #baa989, #f4ebd9 2px);
+  transform: rotateX(-90deg);
+}
+.is-pulled { z-index: 2; }
+.is-pulled .binding {
+  transform: translate3d(-4px, -5px, 48px) rotateY(-17deg) rotateX(-6deg);
+  box-shadow: 8px 4px 11px #08050366, inset 1px 0 1px #fff4;
+}
+.spine-num {
+  width: 62%;
+  font: .7rem/1.4 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .06em;
+  padding-bottom: 5px;
+  opacity: .88;
+}
+.book-spine:nth-child(odd) .spine-num { border-bottom: 3px double; }
+.imprint { width: 16px; height: 16px; flex: none; opacity: .87; }
+.spine-title {
+  writing-mode: vertical-rl;
+  text-align: center;
+  font: 500 1.04rem/1.16 var(--font-serif);
+  letter-spacing: .085em;
+  padding-inline: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.is-series .spine-title { font-family: var(--font-sans); }
+.book-spine:nth-child(3n) .spine-title { font-size: .96rem; }
+.shelf-inspector {
+  text-align: center;
+  min-height: 455px;
+  display: grid;
+  justify-items: center;
+  grid-template-rows: auto 1fr;
+  align-content: start;
+  gap: 32px;
+}
+.insp-cover { width: min(66%, 187px); aspect-ratio: 0.7; perspective: 850px; position: relative; }
+.insp-cover::after {
+  content: "";
+  position: absolute;
+  bottom: -16px;
+  inset-inline: -12%;
+  height: 13%;
+  background: radial-gradient(ellipse, #110e0938, transparent 68%);
+  z-index: -1;
+}
+.volume {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(-11deg) rotateY(-33deg) rotateZ(-2deg);
+  transition: transform 480ms var(--ease-out);
+  animation: take-out 360ms var(--ease-out);
+}
+@keyframes take-out {
+  from { transform: translateX(-10%) rotateY(-52deg) scale(.94); }
+}
+.insp-cover:is(:hover,:focus-visible) .volume { transform: rotateY(-5deg) translateZ(42px); }
+.volume img, .volume::after, .volume::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px 2px 2px 3px;
+}
+.volume img { object-fit: cover; box-shadow: var(--shadow-whisper); }
+.volume::after {
+  content: "";
+  background: linear-gradient(90deg, #0004, #fff3 2%, transparent 4%, #0002 6%, transparent 8%, transparent 98%, #0001);
+  transform: translateZ(1px);
+}
+.volume::before {
+  content: "";
+  background: rgb(var(--wash-rgb));
+  transform: translateZ(-34px);
+  box-shadow: var(--shadow-whisper);
+}
+.fore-edge {
+  position: absolute;
+  top: 1%;
+  right: 1px;
+  height: 98%;
+  width: 33px;
+  background: repeating-linear-gradient(90deg, #c6bca6, #ebe3d2 2px, #d6ceba 3px);
+  transform-origin: right;
+  transform: rotateY(-90deg);
+  box-shadow: inset 0 1px 5px #6046294d;
+}
+.volume .fore-edge::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #664c3038, transparent 62%, #fff7);
+}
+.volume .head-edge {
+  position: absolute;
+  top: 1%;
+  left: 2%;
+  width: 97%;
+  height: 33px;
+  background: repeating-linear-gradient(0deg, #cabda6, #f8edd9 2px);
+  transform-origin: top;
+  transform: rotateX(-90deg);
+}
+.is-series .fore-edge, .is-series .head-edge { background: #383839; }
+.insp-eyebrow { color: var(--accent); font: .8rem/1.6 var(--font-mono); }
+.insp-title { margin-top: 6px; font: 500 1.55rem/1.45 var(--font-serif); text-wrap: balance; }
+.insp-creator, .insp-quote { margin-top: 6px; color: var(--text-secondary); font-size: .88rem; }
+.insp-quote { margin-top: 16px; font: .96rem/1.8 var(--font-serif); }
+.insp-open-btn { color: var(--accent); font-size: .9rem; padding: 10px 0; margin-top: 8px; }
+.insp-open-btn:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 800px) {
+  .bookshelf-stage { grid-template-columns: minmax(0, 1fr); padding-top: 20px; gap: 16px; }
+  .shelf-inspector { grid-row: 1; min-height: 150px; grid-template-columns: 30% 1fr; grid-template-rows: auto; align-items: center; text-align: left; gap: 6%; }
+  .insp-cover { width: min(90%, 94px); }
+  .insp-body { justify-self: start; }
+  .insp-title { font-size: 1.25rem; }
+  .insp-quote { display: none; }
+  .insp-open-btn { margin-top: 0; }
+  .bookshelf-cabinet { height: clamp(406px, 86vw, 494px); }
+  .book-spine { height: calc(100% - var(--shorter) * .5); flex-grow: 1; }
+  .binding { padding: 10px 0; }
+  .spine-title, .book-spine:nth-child(3n) .spine-title { font-size: .85rem; }
+  .spine-num { font-size: .64rem; letter-spacing: 0; }
+  .imprint { width: 12px; height: 12px; }
+  .is-pulled .binding { transform: translate3d(-2px, -4px, 34px) rotateY(-10deg) rotateX(-4deg); }
+  .volume .head-edge { height: 18px; }
+  .volume .fore-edge { width: 18px; }
+  .volume::before { transform: translateZ(-19px); }
+  .bookshelf-stage .chapter-pager { margin-top: 4px; }
+  .index-tools { gap: 10px; justify-content: space-between; width: 100%; }
+  .tool-group { gap: 5px; }
+  .tool-sep { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .binding, .volume { transition: none; animation: none; }
+  .insp-cover:is(:hover,:focus-visible) .volume { transform: rotateX(-11deg) rotateY(-33deg) rotateZ(-2deg); }
 }
 .ch-cover { width: 68px; flex-shrink: 0; cursor: pointer; }
 .ch-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }

@@ -122,6 +122,8 @@ const INTERACTIVE_BLOCK = 'a, button, input, textarea, [role="button"], .nav-clu
 let stars: StarParticle[] = []
 let ripples: Ripple[] = []
 let rafId = 0
+let heroVisible = true
+let heroIo: IntersectionObserver | null = null
 let width = 0
 let height = 0
 let dpr = 1
@@ -168,7 +170,7 @@ function resizeCanvas() {
   const rect = box.getBoundingClientRect()
   width = Math.max(rect.width, 1)
   height = Math.max(rect.height, 1)
-  dpr = Math.min(window.devicePixelRatio || 1, 2)
+  dpr = Math.min(window.devicePixelRatio || 1, 1.5)
   canvas.width = Math.floor(width * dpr)
   canvas.height = Math.floor(height * dpr)
   initStars(width, height)
@@ -411,9 +413,16 @@ function drawFrame(now: number) {
     }
   }
 
-  if (!reducedMotion.value) {
+  if (!reducedMotion.value && heroVisible) {
     rafId = requestAnimationFrame(drawFrame)
+  } else {
+    rafId = 0
   }
+}
+
+function wakeLoop() {
+  if (reducedMotion.value || !heroVisible || rafId) return
+  rafId = requestAnimationFrame(drawFrame)
 }
 
 watch(
@@ -434,13 +443,27 @@ onMounted(() => {
   window.addEventListener('pointercancel', releaseHold)
   window.addEventListener('mouseleave', onPointerLeave)
   window.addEventListener('keydown', onKeydown)
-  if (!reducedMotion.value) {
-    rafId = requestAnimationFrame(drawFrame)
+  if (containerRef.value && 'IntersectionObserver' in window) {
+    heroIo = new IntersectionObserver(
+      (entries) => {
+        heroVisible = Boolean(entries[0]?.isIntersecting)
+        if (heroVisible) {
+          wakeLoop()
+        } else if (rafId) {
+          cancelAnimationFrame(rafId)
+          rafId = 0
+        }
+      },
+      { threshold: 0.02 }
+    )
+    heroIo.observe(containerRef.value)
   }
+  wakeLoop()
 })
 
 onUnmounted(() => {
   if (rafId) cancelAnimationFrame(rafId)
+  heroIo?.disconnect()
   if (!inBrowser) return
   window.removeEventListener('resize', resizeCanvas)
   window.removeEventListener('pointermove', onPointerMove)

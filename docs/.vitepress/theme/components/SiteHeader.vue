@@ -4,6 +4,7 @@ import { inBrowser, useRoute, withBase } from 'vitepress'
 import { SITE_DATA } from '../data/site'
 import { useTheme } from '../composables/useTheme'
 import { useReading } from '../composables/useReading'
+import { prefetchPage } from '../composables/prefetch'
 
 const route = useRoute()
 const { theme, toggleTheme, openCmdPalette } = useTheme()
@@ -19,10 +20,12 @@ const mobileOpen = ref(false)
 /* Sliding elastic hand-drawn nav cursor */
 const navListRef = ref<HTMLElement | null>(null)
 const hoveredNav = ref<string | null>(null)
+const moreOpen = ref(false)
 const cursorX = ref(0)
 const cursorScaleX = ref(1)
 const cursorReady = ref(false)
 let settleTimer: ReturnType<typeof setTimeout> | null = null
+let moreCloseTimer: ReturnType<typeof setTimeout> | null = null
 let lastY = 0
 
 const showArticleHandoff = computed(() =>
@@ -39,13 +42,54 @@ function scrollToTopSmooth() {
 const activeNav = computed(() => {
   const p = route.path
   if (p.includes('/moments')) return 'moments'
-  if (p.includes('/projects')) return 'projects'
-  if (p.includes('/tools')) return 'tools'
+  if (p.includes('/projects') || p.includes('/tools') || p.includes('/map')) return 'more'
   if (p.includes('/about')) return 'about'
   if (p.includes('/shelf')) return 'shelf'
   if (p.includes('/posts')) return 'posts'
   return 'home'
 })
+
+const activeMoreSub = computed(() => {
+  const p = route.path
+  if (p.includes('/projects')) return 'projects'
+  if (p.includes('/tools')) return 'tools'
+  if (p.includes('/map')) return 'map'
+  return ''
+})
+
+function openMoreMenu() {
+  if (moreCloseTimer) {
+    clearTimeout(moreCloseTimer)
+    moreCloseTimer = null
+  }
+  moreOpen.value = true
+  hoveredNav.value = 'more'
+  prefetchPage('projects')
+  prefetchPage('tools')
+  prefetchPage('map')
+}
+
+function scheduleCloseMore() {
+  if (moreCloseTimer) clearTimeout(moreCloseTimer)
+  moreCloseTimer = setTimeout(() => {
+    moreOpen.value = false
+    moreCloseTimer = null
+  }, 130)
+}
+
+function closeMoreNow() {
+  if (moreCloseTimer) {
+    clearTimeout(moreCloseTimer)
+    moreCloseTimer = null
+  }
+  moreOpen.value = false
+}
+
+function onWindowKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && moreOpen.value) {
+    closeMoreNow()
+  }
+}
 
 function onScroll() {
   const y = window.scrollY
@@ -111,6 +155,7 @@ function updateNavCursor(animate = true) {
 
 function onNavHover(key: string) {
   hoveredNav.value = key
+  prefetchPage(key)
 }
 
 function onNavLeave() {
@@ -139,6 +184,7 @@ watch(
   () => {
     readingNavOpen.value = false
     mobileOpen.value = false
+    moreOpen.value = false
     hoveredNav.value = null
     nextTick(() => updateNavCursor(true))
   }
@@ -156,12 +202,15 @@ onMounted(() => {
   })
   window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('resize', onResize)
+  window.addEventListener('keydown', onWindowKeydown)
 })
 
 onUnmounted(() => {
   if (settleTimer) clearTimeout(settleTimer)
+  if (moreCloseTimer) clearTimeout(moreCloseTimer)
   window.removeEventListener('scroll', onScroll)
   window.removeEventListener('resize', onResize)
+  window.removeEventListener('keydown', onWindowKeydown)
 })
 </script>
 
@@ -286,16 +335,6 @@ onUnmounted(() => {
             </a>
           </li>
           <li>
-            <a :href="withBase('/projects/')" data-nav-key="projects" class="nav-link" :class="{ 'is-active': activeNav === 'projects' }" @mouseenter="onNavHover('projects')">
-              <span>项目</span>
-            </a>
-          </li>
-          <li>
-            <a :href="withBase('/tools/')" data-nav-key="tools" class="nav-link" :class="{ 'is-active': activeNav === 'tools' }" :aria-current="activeNav === 'tools' ? 'page' : undefined" @mouseenter="onNavHover('tools')">
-              <span>工具箱</span>
-            </a>
-          </li>
-          <li>
             <a :href="withBase('/shelf/')" data-nav-key="shelf" class="nav-link" :class="{ 'is-active': activeNav === 'shelf' }" @mouseenter="onNavHover('shelf')">
               <span>书剧志</span>
             </a>
@@ -304,6 +343,77 @@ onUnmounted(() => {
             <a :href="withBase('/about/')" data-nav-key="about" class="nav-link" :class="{ 'is-active': activeNav === 'about' }" @mouseenter="onNavHover('about')">
               <span>关于</span>
             </a>
+          </li>
+          <li
+            class="nav-more-item"
+            @mouseenter="openMoreMenu"
+            @mouseleave="scheduleCloseMore"
+          >
+            <button
+              type="button"
+              data-nav-key="more"
+              class="nav-link nav-more-trigger"
+              :class="{ 'is-active': activeNav === 'more' || moreOpen }"
+              :aria-expanded="moreOpen"
+              aria-haspopup="menu"
+              @click="moreOpen ? closeMoreNow() : openMoreMenu()"
+            >
+              <span>更多</span>
+              <svg class="more-caret" :class="{ 'is-open': moreOpen }" width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M2.5 4.5L6 8L9.5 4.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+
+            <Transition name="more-drop">
+              <div
+                v-if="moreOpen"
+                class="nav-more-menu"
+                role="menu"
+                aria-label="更多栏目"
+                @mouseenter="openMoreMenu"
+                @mouseleave="scheduleCloseMore"
+              >
+                <a
+                  :href="withBase('/projects/')"
+                  class="more-menu-link"
+                  :class="{ 'is-current': activeMoreSub === 'projects' }"
+                  role="menuitem"
+                  @click="closeMoreNow"
+                >
+                  <span class="more-link-top">
+                    <span class="more-link-title">项目</span>
+                    <span v-if="activeMoreSub === 'projects'" class="more-cur-dot" aria-hidden="true" />
+                  </span>
+                  <span class="more-link-sub">代表开源作品与架构</span>
+                </a>
+                <a
+                  :href="withBase('/tools/')"
+                  class="more-menu-link"
+                  :class="{ 'is-current': activeMoreSub === 'tools' }"
+                  role="menuitem"
+                  @click="closeMoreNow"
+                >
+                  <span class="more-link-top">
+                    <span class="more-link-title">工具箱</span>
+                    <span v-if="activeMoreSub === 'tools'" class="more-cur-dot" aria-hidden="true" />
+                  </span>
+                  <span class="more-link-sub">AI Coding 模型与 Agent</span>
+                </a>
+                <a
+                  :href="withBase('/map/')"
+                  class="more-menu-link"
+                  :class="{ 'is-current': activeMoreSub === 'map' }"
+                  role="menuitem"
+                  @click="closeMoreNow"
+                >
+                  <span class="more-link-top">
+                    <span class="more-link-title">足迹地图</span>
+                    <span v-if="activeMoreSub === 'map'" class="more-cur-dot" aria-hidden="true" />
+                  </span>
+                  <span class="more-link-sub">旅途航线与城市相册</span>
+                </a>
+              </div>
+            </Transition>
           </li>
           <li
             class="nav-cursor"
@@ -386,8 +496,9 @@ onUnmounted(() => {
       <a :href="withBase('/')" class="mobile-drawer-link" @click="closeMobile">首页</a>
       <a :href="withBase('/posts/')" class="mobile-drawer-link" @click="closeMobile">文稿 · 全部博客</a>
       <a :href="withBase('/moments/')" class="mobile-drawer-link" @click="closeMobile">瞬间 · 旅途与碎念</a>
+      <a :href="withBase('/map/')" class="mobile-drawer-link" @click="closeMobile">足迹 · 旅行地图</a>
       <a :href="withBase('/projects/')" class="mobile-drawer-link" @click="closeMobile">项目 · 开源作品</a>
-      <a :href="withBase('/tools/')" class="mobile-drawer-link" :aria-current="activeNav === 'tools' ? 'page' : undefined" @click="closeMobile">工具箱 · 模型与 Agent</a>
+      <a :href="withBase('/tools/')" class="mobile-drawer-link" :aria-current="activeMoreSub === 'tools' ? 'page' : undefined" @click="closeMobile">工具箱 · 模型与 Agent</a>
       <a :href="withBase('/shelf/')" class="mobile-drawer-link" @click="closeMobile">书剧志 · 书籍与剧集</a>
       <a :href="withBase('/about/')" class="mobile-drawer-link" @click="closeMobile">关于 · 人物志</a>
     </div>
@@ -478,6 +589,84 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 .nav-link:hover, .nav-link.is-active { color: var(--text); }
+.nav-more-item {
+  position: relative;
+}
+.nav-more-trigger {
+  flex-direction: row;
+  gap: 3px;
+}
+.more-caret {
+  opacity: 0.65;
+  transition: transform 180ms var(--ease-out), opacity 180ms var(--ease-out);
+}
+.more-caret.is-open {
+  transform: rotate(180deg);
+  opacity: 1;
+}
+.nav-more-menu {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: -10px;
+  min-width: 196px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-float);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 50;
+}
+.more-menu-link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+.more-menu-link:hover,
+.more-menu-link.is-current {
+  background: var(--accent-soft);
+}
+.more-link-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.more-link-title {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text);
+}
+.more-menu-link:hover .more-link-title,
+.more-menu-link.is-current .more-link-title {
+  color: var(--accent);
+}
+.more-cur-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.more-link-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+.more-drop-enter-active,
+.more-drop-leave-active {
+  transition: opacity 160ms var(--ease-out), transform 180ms var(--ease-out);
+}
+.more-drop-enter-from,
+.more-drop-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
 .nav-cursor {
   position: absolute;
   left: 0;

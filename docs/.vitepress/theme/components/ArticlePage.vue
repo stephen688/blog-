@@ -236,13 +236,19 @@ function onWindowScroll() {
   updateScroll(true)
 }
 
-function scrollToId(id: string) {
+async function scrollToId(id: string) {
   if (!inBrowser) return
   const el = document.getElementById(id)
   if (!el) return
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (mobileTocOpen.value) {
+    mobileTocOpen.value = false
+    const hash = '#' + encodeURIComponent(id)
+    if (location.hash !== hash) history.pushState({}, '', hash)
+  }
+  if (window.matchMedia('(max-width: 680px)').matches) companionOpen.value = false
+  await nextTick()
   el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
-  mobileTocOpen.value = false
 }
 
 function scrollTop() {
@@ -595,27 +601,17 @@ onUnmounted(() => {
     <!-- Wide Reading Grid: Main 850px Editorial Column + 200px Sticky Rail -->
     <div class="reading-grid">
       <div class="article-col">
-        <!-- Mobile Collapsible TOC -->
-        <div v-if="headings.length" class="mobile-toc-wrap">
-          <button type="button" class="mobile-toc-btn" :aria-expanded="mobileTocOpen" @click="mobileTocOpen = !mobileTocOpen">
-            <span>目录导航（{{ headings.length }} 节）</span>
-            <span class="mobile-toc-state">{{ mobileTocOpen ? '收起' : '展开' }}</span>
-          </button>
-          <div v-show="mobileTocOpen" class="mobile-toc-list">
-            <a
-              v-for="h in headings"
-              :key="h.id"
-              :href="`#${h.id}`"
-              :class="{ 'is-sub': h.level === 3 }"
-              @click.prevent="scrollToId(h.id)"
-            >
-              {{ h.text }}
-            </a>
-          </div>
-        </div>
-
         <!-- Mobile Reading Controls Bar (visible when right rail collapses <= 1120px) -->
         <div class="mobile-reading-bar" role="toolbar" aria-label="移动端阅读控制">
+          <button
+            v-if="headings.length"
+            type="button"
+            class="mobile-bar-btn"
+            :aria-expanded="mobileTocOpen"
+            @click="mobileTocOpen = !mobileTocOpen"
+          >
+            目录 {{ mobileTocOpen ? '−' : '+' }}
+          </button>
           <button
             type="button"
             class="mobile-bar-btn"
@@ -634,14 +630,29 @@ onUnmounted(() => {
             </span>
           </button>
 
-          <button type="button" class="mobile-bar-btn" @click="toggleFocus(true)">
-            <span>专注阅读</span>
+          <button type="button" class="mobile-bar-btn" @click="toggleFocus()">
+            <span>{{ focusMode ? '退出专注' : '专注阅读' }}</span>
           </button>
 
           <div class="mobile-font-seg" role="group" aria-label="正文字号">
             <button type="button" class="font-seg-btn" :class="{ 'is-on': fontSize === 'sm' }" @click="setFontSize('sm')">小</button>
             <button type="button" class="font-seg-btn" :class="{ 'is-on': fontSize === 'md' }" @click="setFontSize('md')">中</button>
             <button type="button" class="font-seg-btn" :class="{ 'is-on': fontSize === 'lg' }" @click="setFontSize('lg')">大</button>
+          </div>
+        </div>
+
+        <div v-if="headings.length && mobileTocOpen" class="mobile-toc-wrap">
+          <!-- Skip VitePress's capture-phase scroll until the inline list collapses. -->
+          <div class="mobile-toc-list vp-raw">
+            <a
+              v-for="h in headings"
+              :key="h.id"
+              :href="`#${h.id}`"
+              :class="{ 'is-sub': h.level === 3 }"
+              @click.exact.prevent="scrollToId(h.id)"
+            >
+              {{ h.text }}
+            </a>
           </div>
         </div>
 
@@ -1039,16 +1050,6 @@ onUnmounted(() => {
   background: var(--bg-surface);
   overflow: hidden;
 }
-.mobile-toc-btn {
-  width: 100%;
-  padding: 11px 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.88rem;
-  color: var(--text);
-}
-.mobile-toc-state { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted); }
 .mobile-toc-list {
   padding: 4px 16px 14px;
   border-top: 1px solid var(--line-soft);
@@ -1643,10 +1644,26 @@ onUnmounted(() => {
 }
 
 @media (max-width: 680px) {
-  .article-stage { padding: 86px 20px 52px; }
+  .article-stage, .article-stage.is-companion { padding: 86px 20px 52px; }
   .article-meta-bar > span.meta-tags { width: 100%; justify-content: center; margin-top: 4px; }
   .article-meta-bar > span.meta-tags::before { display: none; }
-  .insight-inner { flex-direction: column; align-items: flex-start; gap: 14px; padding: 16px; }
+  .article-hero { margin-bottom: 20px; }
+  .insight-card { margin-bottom: 12px; }
+  .insight-inner { display: grid; grid-template-columns: 1fr auto; gap: 4px; padding: 6px 14px 12px; }
+  .insight-text { display: contents; }
+  .insight-label { margin: 0; }
+  .companion-btn { grid-area: 1 / 2; padding: 6px 8px; }
+  .insight-summary {
+    grid-column: 1 / -1;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+  .mobile-reading-bar { gap: 4px; padding: 4px; margin-bottom: 16px; }
+  .mobile-bar-btn { padding: 6px; min-height: 36px; border-color: transparent; }
+  .mobile-font-seg .font-seg-btn { min-height: 34px; }
+  .mobile-toc-list { padding: 12px; }
   .pager-row { grid-template-columns: 1fr; gap: 14px; }
   .pager-text-link.is-next { text-align: left; align-items: flex-start; }
   /* Mobile Bottom Sheet for Companion Panel */

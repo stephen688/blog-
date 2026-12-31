@@ -44,6 +44,12 @@ const SECTION_PREVIEWS: Record<string, PreviewEntry> = {
     desc: '把走过的远方装订成册，把日常的念头落回纸面，支持 3D 暗房观影台。',
     meta: '旅途 · 碎念'
   },
+  '/map': {
+    eyebrow: '足迹地图',
+    title: '旅途航线与城市相册',
+    desc: '按年份点亮走过的城市与路线，指向城市浮出拍立得，点选直接推进胶片相册。',
+    meta: '8 座城市 · 10 卷胶片'
+  },
   '/shelf': {
     eyebrow: '书剧志',
     title: '高分书籍与剧集手帐',

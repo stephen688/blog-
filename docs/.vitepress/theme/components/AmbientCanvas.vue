@@ -8,7 +8,7 @@ const { frontmatter } = useData()
 const { theme, ambient } = useTheme()
 
 const isFirstLevel = computed(() =>
-  ['home', 'posts', 'moments', 'projects', 'tools', 'shelf', 'about'].includes(String(frontmatter.value.layout || ''))
+  ['home', 'posts', 'moments', 'map', 'projects', 'tools', 'shelf', 'about'].includes(String(frontmatter.value.layout || ''))
 )
 
 let rafId = 0
@@ -247,7 +247,8 @@ onMounted(() => {
   removePointer = () => window.removeEventListener('pointerdown', onPointerDown)
 
   const resize = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.75)
+    /* Cap DPR at 1.25 for soft ambient starfield/paper grain to halve GPU fill cost */
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25)
     canvas.width = Math.floor(window.innerWidth * dpr)
     canvas.height = Math.floor(window.innerHeight * dpr)
     gl.viewport(0, 0, canvas.width, canvas.height)

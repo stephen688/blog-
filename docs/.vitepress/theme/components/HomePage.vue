@@ -5,6 +5,7 @@ import { data as allPosts } from '../data/posts.data'
 import { CATEGORY_LABELS, SITE_DATA } from '../data/site'
 import { useTheme } from '../composables/useTheme'
 import HeroStarConstellation from './HeroStarConstellation.vue'
+import TerminalFxOverlay, { type TerminalFxMode } from './TerminalFxOverlay.vue'
 
 const { copyText, openCmdPalette, toggleTheme } = useTheme()
 
@@ -175,21 +176,27 @@ interface TermEntry {
   out: string
 }
 const termInput = ref('')
+const activeTermFx = ref<TerminalFxMode>(null)
 const termHistory = ref<TermEntry[]>([
   { out: '输入 help 查看可用指令，或点击下方快捷词体验。' }
 ])
+
+function exitTermFx() {
+  activeTermFx.value = null
+}
 
 function runTerminalCmd(raw?: string) {
   const cmd = (raw ?? termInput.value).trim().toLowerCase()
   if (!cmd) return
   termInput.value = ''
   if (cmd === 'clear') {
+    activeTermFx.value = null
     termHistory.value = [{ out: '终端已清空，输入 help 查看指令。' }]
     return
   }
   let res = ''
   if (cmd === 'help') {
-    res = 'whoami / skills / projects / posts / theme / clear'
+    res = '基础指令：whoami / skills / projects / posts / theme / clear\n隐藏特效：matrix（字符雨）/ snow（飘雪）/ meteor（流星雨）/ exit（退出）'
   } else if (cmd === 'whoami') {
     res = `${SITE_DATA.name} · ${SITE_DATA.professionZh} · ${SITE_DATA.location}\n${SITE_DATA.motto}`
   } else if (cmd === 'skills') {
@@ -201,6 +208,17 @@ function runTerminalCmd(raw?: string) {
   } else if (cmd === 'theme') {
     toggleTheme()
     res = '已切换深浅外观。'
+  } else if (cmd === 'matrix' || cmd === 'snow' || cmd === 'meteor') {
+    activeTermFx.value = cmd
+    const names = { matrix: '字符雨', snow: '冬日轻雪', meteor: '暖金流星雨' }
+    res = `✦ 已启动 ${names[cmd]}（输入 exit 或按 ESC 退出）`
+  } else if (cmd === 'exit' || cmd === 'stop') {
+    if (activeTermFx.value) {
+      activeTermFx.value = null
+      res = '已恢复原有背景。'
+    } else {
+      res = '当前没有运行中的终端特效。'
+    }
   } else {
     res = `command not found: ${cmd} (试试 help)`
   }
@@ -291,6 +309,7 @@ onUnmounted(() => {
           <span class="hero-latest-arrow" aria-hidden="true">→</span>
         </a>
 
+        <a class="hero-projects" :href="withBase('/projects/')">看项目 →</a>
         <div class="social-icons" aria-label="快捷入口">
           <a
             :href="SITE_DATA.githubUrl"
@@ -629,6 +648,7 @@ onUnmounted(() => {
       </div>
     </section>
   </main>
+  <TerminalFxOverlay :mode="activeTermFx" @exit="exitTermFx" />
 </template>
 
 <style scoped>
@@ -795,6 +815,7 @@ onUnmounted(() => {
   font-size: 0.94rem;
   color: var(--text-muted);
 }
+.hero-projects { display: none; }
 .hero-latest-entry {
   display: inline-flex;
   align-items: center;
@@ -1363,7 +1384,18 @@ onUnmounted(() => {
 
 @media (max-width: 680px) {
   .hero-lockup { font-size: 1.5rem; }
-  .hero-bottom-cluster { margin-top: 56px; }
+  .hero-bottom-cluster { max-width: 100%; margin-top: clamp(20px, 5vh, 42px); gap: 6px; }
+  .hero-latest-entry { margin-bottom: 0; border-radius: 14px; }
+  .hero-latest-title {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .hero-projects { display: inline-flex; align-items: center; min-height: 36px; color: var(--accent); font-size: 0.9rem; }
   .section { padding: 64px 0; }
   .post-line-top { flex-direction: column; gap: 3px; }
   .post-sub, .post-row .ai-drawer { padding-left: 0; margin-left: 0; }

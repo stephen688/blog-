@@ -232,6 +232,7 @@ onUnmounted(() => {
               <div class="footer-heading">生活</div>
               <ul class="footer-list">
                 <li><a :href="withBase('/moments/')">瞬间与碎念</a></li>
+                <li><a :href="withBase('/map/')">足迹地图</a></li>
                 <li><a :href="withBase('/shelf/')">书剧志</a></li>
                 <li><a :href="SITE_DATA.githubUrl" target="_blank" rel="noreferrer">GitHub</a></li>
                 <li>

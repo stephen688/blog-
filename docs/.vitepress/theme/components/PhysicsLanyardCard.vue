@@ -56,6 +56,14 @@ let ang = 0
 let omega = 0
 let rafId = 0
 let lastTime = 0
+let idleFrames = 0
+
+function wakePhysics() {
+  if (reducedMotion.value || rafId) return
+  idleFrames = 0
+  lastTime = 0
+  rafId = requestAnimationFrame(stepPhysics)
+}
 
 /* Pointer drag state */
 let pointerId: number | null = null
@@ -235,8 +243,27 @@ function stepPhysics(now: number) {
   angleDeg.value = (ang * 180) / Math.PI
   solveRope(px.value, py.value)
 
-  if (!reducedMotion.value) {
+  /* Sleep rAF loop automatically once badge fully settles to save CPU/GPU */
+  const settled =
+    !dragging.value &&
+    Math.hypot(vx, vy) < 1.2 &&
+    Math.abs(omega) < 0.008 &&
+    Math.abs(px.value - ANCHOR_X) < 0.5 &&
+    Math.abs(py.value - (ANCHOR_Y + REST_LEN)) < 0.8 &&
+    Math.abs(ang) < 0.006 &&
+    Math.abs(tiltX.value) < 0.08 &&
+    Math.abs(tiltY.value) < 0.08
+
+  if (settled) {
+    idleFrames += 1
+  } else {
+    idleFrames = 0
+  }
+
+  if (!reducedMotion.value && idleFrames < 32) {
     rafId = requestAnimationFrame(stepPhysics)
+  } else {
+    rafId = 0
   }
 }
 
@@ -271,6 +298,7 @@ function onPointerDown(e: PointerEvent) {
   prevTargetX = targetX
   prevTargetY = targetY
   dragging.value = true
+  wakePhysics()
   cardRef.value?.setPointerCapture?.(e.pointerId)
 }
 
@@ -325,6 +353,7 @@ function toggleFlip() {
   if (!reducedMotion.value) {
     omega += flipped.value ? 1.8 : -1.8
     vx += flipped.value ? 52 : -52
+    wakePhysics()
   }
 }
 
